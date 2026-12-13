@@ -31,6 +31,7 @@ import time
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
+from typing import Optional
 
 import yaml
 from rich.cells import cell_len
@@ -595,7 +596,7 @@ class Choice:
     variant: str = "default"
 
 
-class ChoiceScreen(ModalScreen[str | None]):
+class ChoiceScreen(ModalScreen[Optional[str]]):
     """A question with a few buttons, each with its own key. Esc always cancels (None)."""
 
     def __init__(self, title: str, question: str, choices: list[Choice]) -> None:
@@ -696,7 +697,7 @@ class PickResult:
     created: bool = False
 
 
-class PickerScreen(ModalScreen[PickResult | None]):
+class PickerScreen(ModalScreen[Optional[PickResult]]):
     """Pick a workspace: Recent, Search (a folder and its subfolders), Browse (folder tree) or New."""
 
     BINDINGS = [
