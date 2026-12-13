@@ -1,0 +1,165 @@
+# Configuration reference
+
+A cmdpanel **workspace** is a YAML file. It can live in any folder and have any
+name ending in `.yaml` or `.yml`. Every file with a top-level `groups:` key is
+recognized as a workspace.
+
+```yaml
+name: My computer          # optional
+
+settings:                  # optional
+  status_interval: 10
+
+groups:
+  - name: Services
+    buttons:
+      - name: SSH start
+        cmd: sudo systemctl start ssh
+        status: systemctl is-active --quiet ssh
+```
+
+Changes are picked up as soon as you save the file. If the new version has an
+error, cmdpanel shows it and keeps the last working version.
+
+Validate a file from the command line:
+
+```bash
+cmdpanel --check path/to/workspace.yaml
+```
+
+## Top level
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `name` | string | folder name for `cmdpanel.yaml` / `commands.yaml`, otherwise the file name | Shown in the title bar and the workspace picker. |
+| `settings` | mapping | | See [Settings](#settings). |
+| `groups` | list | **required** | Groups of buttons, shown in this order. |
+
+## Groups
+
+| Key | Type | Description |
+|---|---|---|
+| `name` | string | Group title in the command panel. |
+| `buttons` | list | The buttons of the group, in order. |
+
+## Buttons
+
+Every button needs a `name` and **exactly one** of `cmd`, `steps` or `parallel`.
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `name` | string | **required** | Button label. |
+| `cmd` | string | | One shell command. Multi-line scripts work with YAML's `|` block. |
+| `steps` | list of strings | | Commands run one after another. Each step is printed before it runs, and the run stops at the first failure. |
+| `parallel` | list of strings | | Commands started at the same time. In `background` and `detach` mode each one becomes its own job. |
+| `mode` | string | `terminal` | How to run it. See [Run modes](#run-modes). |
+| `status` | string | | A command whose exit code decides the status dot: `0` shows a green **up**, anything else a red **down**. |
+| `confirm` | boolean | `false` | Ask "Run …?" before running. Use it for anything destructive. |
+| `cwd` | string | the workspace file's folder | Working directory. Relative paths are relative to the workspace file's folder. `~` is expanded. |
+
+### Examples
+
+```yaml
+- name: Update system
+  steps:
+    - sudo apt update
+    - sudo apt upgrade
+
+- name: Start my day
+  mode: detach
+  parallel:
+    - firefox
+    - code ~/projects/app
+
+- name: Frontend build
+  cmd: npm run build
+  mode: background
+  cwd: frontend               # <workspace folder>/frontend
+
+- name: Shut down
+  cmd: systemctl poweroff
+  confirm: true
+
+- name: Pick a container
+  cmd: |
+    docker ps --format '{{.Names}}'
+    printf "Container: "; read c && docker exec -it "$c" sh
+```
+
+## Run modes
+
+| `mode` | Input | Output | Runs after cmdpanel exits | Typical use |
+|---|---|---|---|---|
+| `terminal` | ✅ full terminal | recorded, shown when you return | no | `sudo`, prompts, `htop`, editors, `ssh` |
+| `background` | ❌ | streams into the Output pane | no (you are asked when quitting) | builds, checks, `docker compose up`, `ping` |
+| `detach` | ❌ | appended to `~/.cache/cmdpanel/detached.log` | ✅ | GUI apps |
+| `window` | ✅ in the new window | in the new window | ✅ | following logs, a second interactive session |
+
+### terminal
+
+cmdpanel hands the whole terminal to the command and comes back when it
+finishes. Press Enter to return. Everything you would do in a normal terminal
+works: password prompts, `Ctrl+C`, full-screen programs.
+
+The command runs in an interactive shell (`$SHELL -i -c`), so aliases and
+functions from your `~/.bashrc` or `~/.zshrc` are available. The session is
+recorded with `script`. Where `script` is missing or incompatible, for example
+on BusyBox, the command still runs but its output is not recorded.
+
+While a `terminal` command runs, background jobs keep running. Their new output
+appears when you return.
+
+### background
+
+The command runs without a terminal: stdin is closed, and stdout and stderr go to
+the Output pane. Background jobs run side by side. To stop one, select it in
+the Jobs panel and press `k` (the process group gets `SIGTERM`).
+
+A command that waits for input fails here. Use `terminal` mode for those.
+
+### detach
+
+The process starts in its own session and keeps running when cmdpanel exits.
+This is the mode for GUI apps. The Jobs list shows it as 🚀 launched.
+
+### window
+
+The command opens in a new terminal window. The window stays open after the
+command ends and shows the exit code until you press Enter.
+
+The terminal is detected automatically. On Linux the order is
+`x-terminal-emulator`, `gnome-terminal`, `konsole`, `xfce4-terminal`, `kitty`,
+`alacritty`, `wezterm`, `foot`, `terminator`, `mate-terminal` and `xterm`. On
+macOS it is kitty, Alacritty, WezTerm, then Terminal.app. Override the choice
+with `settings.terminal`.
+
+## Settings
+
+| Key | Type | Default | Description |
+|---|---|---|---|
+| `shell` | string | `$SHELL`, else `/bin/bash` | Shell that runs the commands. |
+| `terminal` | string | auto-detected | Command that opens a new terminal window and runs the arguments that follow it, for example `gnome-terminal --`, `konsole -e` or `kitty`. Used by `window` mode and by **Open in new window**. |
+| `status_interval` | number | `10` | Seconds between status checks. |
+
+```yaml
+settings:
+  shell: /usr/bin/zsh
+  terminal: kitty
+  status_interval: 30
+```
+
+## Environment
+
+- Commands run as your user, with the environment cmdpanel was started with.
+- `terminal` and `window` commands run in an interactive shell, so your aliases are available.
+- `background` and `detach` commands run in a non-interactive shell (`$SHELL -c`). Aliases are not available there; use full commands or scripts.
+
+## Files cmdpanel uses
+
+| Path | Content |
+|---|---|
+| `~/.config/cmdpanel/commands.yaml` | Starter workspace created by `scripts/install.sh` |
+| `~/.config/cmdpanel/workspaces.yaml` | Recent workspaces and trust decisions. cmdpanel manages this file. |
+| `~/.cache/cmdpanel/` | `detached.log` and temporary files |
+
+`$XDG_CONFIG_HOME` and `$XDG_CACHE_HOME` are respected.

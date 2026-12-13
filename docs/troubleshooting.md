@@ -1,0 +1,94 @@
+# Troubleshooting
+
+Start with:
+
+```bash
+cmdpanel --check
+```
+
+It validates your starter workspace, or the file you pass, and shows what
+cmdpanel detected:
+
+```
+/home/you/.config/cmdpanel/commands.yaml: OK, workspace "My computer", 16 commands
+trust:             trusted
+shell:             /bin/bash
+terminal recorder: util-linux script
+window terminal:   x-terminal-emulator -e  (auto-detected)
+```
+
+## `cmdpanel: command not found`
+
+`scripts/install.sh` puts the command in `~/.local/bin`. Most distributions add that
+folder to `PATH` automatically, but only after you log in again. Until then,
+start it with `~/.local/bin/cmdpanel`. You can also add this line to your
+`~/.bashrc` or `~/.zshrc`:
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
+## `scripts/install.sh` fails with "python3 -m venv failed"
+
+On Debian and Ubuntu, the `venv` module is a separate package. Install it:
+
+```bash
+sudo apt install python3-venv
+```
+
+Alternatively, install [uv](https://docs.astral.sh/uv/). `scripts/install.sh` uses uv automatically when it is available.
+
+## A command works in my terminal but fails in cmdpanel
+
+- **It needs input.** Commands in `background` mode have no input. Remove `mode: background` so the command runs in `terminal` mode.
+- **It uses an alias.** Aliases are only available in `terminal` and `window` modes. In other modes, write out the full command.
+- **It depends on the folder.** Commands run in the workspace file's folder. Set `cwd:` if you need another one.
+- **It needs a variable from your shell startup files.** If you start cmdpanel from the app menu, the environment is the desktop session's environment, not your interactive shell's. Start cmdpanel from a terminal, or set the variable inside the command.
+
+## `window` mode opens nothing, or the wrong terminal
+
+Check which terminal `cmdpanel --check` reports under `window terminal`. Then
+set the terminal you want, with the argument that makes it run a command:
+
+```yaml
+settings:
+  terminal: gnome-terminal --     # or: konsole -e / kitty / alacritty -e / wezterm start --
+```
+
+## Output of `terminal` commands is "(output not recorded)"
+
+cmdpanel records interactive sessions with the `script` tool from util-linux
+(BSD `script` on macOS). `cmdpanel --check` shows `terminal recorder: none` when
+it is missing or not compatible. The command itself still works. Install
+util-linux to get the output recorded.
+
+## Status dots stay grey (`…` or `?`)
+
+- **`?`:** the workspace is in restricted mode. Press `t` to trust it.
+- **`…`:** the first check has not finished yet. Status commands time out after 5 seconds and then count as **down**.
+
+## Ctrl+click does not mark a command
+
+Your terminal is using Ctrl+click for itself, typically to open links. Use
+`Space` on the focused command instead.
+
+## The mouse does not work inside tmux
+
+Add this line to `~/.tmux.conf`, then reload tmux:
+
+```
+set -g mouse on
+```
+
+## Icons or colors look wrong
+
+Use a terminal with 256-color or true-color support and a font that has the
+symbols ● ⏳ ✅ ❌ ⛔ 🚀. Every modern desktop terminal qualifies. The plain
+Linux console (TTY) shows simplified characters.
+
+## Reporting a bug
+
+Please include:
+- the output of `cmdpanel --version` and `cmdpanel --check`;
+- your distribution and terminal;
+- the button definition that misbehaves.

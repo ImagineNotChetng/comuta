@@ -1,0 +1,268 @@
+# cmdpanel
+
+**Your everyday terminal commands, one click away.**
+
+cmdpanel is a mouse-friendly command launcher that runs inside your terminal.
+You list the commands you use all the time (starting a service, following a log,
+updating the system, opening your editor) in a small YAML file. cmdpanel turns
+them into a panel of buttons: click one and it runs.
+
+![cmdpanel showing a workspace with commands, a jobs list and command output](docs/images/main.svg)
+
+Commands run as you, in your shell, with your environment and aliases, exactly
+as if you had typed them. `sudo` password prompts, `[y/N]` questions, `Ctrl+C`
+and full-screen programs like `htop` all work.
+
+## Features
+
+- **Click to run.** Buttons come from a plain YAML file that you can keep under version control.
+- **The right run mode for each command:**
+  - interactive commands get the whole terminal;
+  - long jobs run in the background and stream their output into the window;
+  - GUI apps are launched detached;
+  - anything can open in a new terminal window.
+- **Several things at once.** Run steps in sequence, start commands in parallel, or mark a few buttons and run them together.
+- **Live status.** A green or red dot shows whether a service is up.
+- **Workspaces.** Keep one file per project or machine and switch between them, in the same window or a new one.
+- **Safe by default.** A workspace you open for the first time runs nothing on its own until you trust it.
+- **Hot reload.** Save the file and the buttons update.
+- **Keyboard too.** Everything works with the keyboard as well as the mouse.
+- **Works anywhere a terminal does.** That includes over SSH.
+
+## Quick start
+
+```bash
+git clone https://github.com/musaburak/cmdpanel.git
+```
+
+```bash
+cd cmdpanel && scripts/install.sh
+```
+
+```bash
+cmdpanel
+```
+
+1. The workspace picker opens. Choose **My computer**, the starter workspace that `scripts/install.sh` created.
+2. Click **Disk usage**. The result appears on the right.
+3. Click **Process monitor**. `htop` (or `top`) takes over the terminal. Press `q` to come back.
+4. Press `e` to edit the workspace in your editor. Save it, and the buttons update.
+
+## Installation
+
+**Requirements:**
+- Linux or macOS (see [Platform support](#platform-support)).
+- Python 3.9 or newer.
+- A terminal with mouse support. Practically every modern terminal has it.
+
+### With the install script (recommended)
+
+```bash
+git clone https://github.com/musaburak/cmdpanel.git
+```
+
+```bash
+cd cmdpanel && scripts/install.sh
+```
+
+The script needs no root. It creates:
+
+| Path | What it is |
+|---|---|
+| `~/.local/share/cmdpanel/venv` | A private Python environment with cmdpanel and its dependencies |
+| `~/.local/share/cmdpanel/uninstall.sh` | A copy of the uninstaller |
+| `~/.local/bin/cmdpanel` | The `cmdpanel` command |
+| `~/.local/share/applications/cmdpanel.desktop` | An app menu entry (Linux; skip it with `--no-desktop`) |
+| `~/.config/cmdpanel/commands.yaml` | The starter workspace, only if the file does not exist yet |
+
+The script uses [uv](https://docs.astral.sh/uv/) when it is installed and falls back to `python3 -m venv` otherwise.
+On Debian and Ubuntu, the fallback needs the `python3-venv` package.
+After installing you can delete the cloned folder.
+
+To upgrade, update the clone and run the script again. It keeps your workspaces.
+
+```bash
+git pull && scripts/install.sh
+```
+
+### With uv or pipx
+
+If you already use one of these tools:
+
+```bash
+uv tool install git+https://github.com/musaburak/cmdpanel.git
+```
+
+```bash
+pipx install git+https://github.com/musaburak/cmdpanel.git
+```
+
+These install only the `cmdpanel` command. To get a first workspace, start `cmdpanel` and create one in the **New** tab of the picker, or copy one of the [examples](examples/).
+
+## Uninstall
+
+If you installed with the script, run this from the cloned folder:
+
+```bash
+scripts/uninstall.sh
+```
+
+If you already deleted the cloned folder, use the copy that the installer saved:
+
+```bash
+~/.local/share/cmdpanel/uninstall.sh
+```
+
+It removes the program, the `cmdpanel` command and the menu entry. Your workspaces and settings stay.
+
+To remove everything cmdpanel created, add `--purge`:
+
+```bash
+scripts/uninstall.sh --purge
+```
+
+This also deletes `~/.config/cmdpanel` (the starter workspace, your recent workspaces and trust decisions) and `~/.cache/cmdpanel` (logs).
+Workspace files you keep in your own folders, such as a project's `cmdpanel.yaml`, are never touched.
+
+If you installed with uv or pipx, uninstall with `uv tool uninstall cmdpanel` or `pipx uninstall cmdpanel`.
+Then delete the settings yourself if you want them gone:
+
+```bash
+rm -rf ~/.config/cmdpanel ~/.cache/cmdpanel
+```
+
+## Your first workspace
+
+A workspace is a YAML file of grouped buttons:
+
+```yaml
+name: My computer
+
+groups:
+  - name: Services
+    buttons:
+      - name: SSH start
+        cmd: sudo systemctl start ssh
+        status: systemctl is-active --quiet ssh   # green dot while it runs
+
+      - name: Follow system log
+        cmd: journalctl -f
+        mode: window                             # opens in a new terminal window
+
+  - name: Everyday
+    buttons:
+      - name: Disk usage
+        cmd: df -h
+        mode: background                         # output appears in the Output pane
+
+      - name: Update system
+        steps:                                   # one after another, stops on failure
+          - sudo apt update
+          - sudo apt upgrade
+
+      - name: Start my day
+        mode: detach                             # GUI apps, keep running after cmdpanel exits
+        parallel:                                # all at once
+          - firefox
+          - code ~/projects
+```
+
+Commands run in the workspace file's folder. A project workspace saved as
+`~/projects/app/cmdpanel.yaml` therefore runs `npm test` in `~/projects/app`.
+
+### Run modes
+
+| `mode` | What happens | Good for |
+|---|---|---|
+| `terminal` (default) | cmdpanel steps aside and the command gets the whole terminal. Its output is recorded and shown when you return. | `sudo`, prompts, `htop`, editors |
+| `background` | Runs without input. Output streams into the Output pane. Several can run at once, and `k` stops one. | status checks, builds, `docker compose up` |
+| `detach` | Starts and lets go. The process keeps running after cmdpanel exits. | GUI apps |
+| `window` | Opens in a new terminal window. | log following, a second interactive session |
+
+The full reference covers every button and setting: [docs/configuration.md](docs/configuration.md).
+
+## Examples
+
+Ready-to-use workspaces are in [examples/](examples/):
+
+| File | What's inside |
+|---|---|
+| [`starter.yaml`](examples/starter.yaml) | Disk, memory, network, SSH server, apps, system update for apt/dnf/pacman/zypper |
+| [`system-admin.yaml`](examples/system-admin.yaml) | Failed services, error logs, a web server with status, reboot and shutdown with confirmation |
+| [`docker.yaml`](examples/docker.yaml) | Compose up, down, logs and rebuild, shell into a container, cleanup |
+| [`project.yaml`](examples/project.yaml) | Git, dev server, tests, build steps, opening editor and browser together |
+
+Open one directly:
+
+```bash
+cmdpanel examples/system-admin.yaml
+```
+
+## Workspaces
+
+![The workspace picker with recent workspaces](docs/images/picker.svg)
+
+Start `cmdpanel` without a file, or press `w` inside it, to open the workspace picker. It has four tabs:
+
+- **Recent:** workspaces you opened before.
+- **Search:** finds workspace files in a folder and its subfolders.
+- **Browse:** a folder tree you walk through yourself.
+- **New:** creates a workspace from a template.
+
+When you switch workspaces, cmdpanel asks whether to open the new one in this window or in a new one. Running jobs are never stopped without asking.
+
+The details, including trust and restricted mode, are in [docs/workspaces.md](docs/workspaces.md).
+
+## Keyboard and mouse
+
+| | Mouse | Keyboard |
+|---|---|---|
+| Run a command | click | `Enter` |
+| Mark commands, then run them together | `Ctrl`+click | `Space`, then `x` |
+| Move between Commands, Jobs and Output | click the panel | `Tab` / `Shift+Tab`, `Esc` back to Commands |
+| Stop a running background job | | `Tab` to Jobs, `k` |
+| Filter commands | | `/` |
+| Switch workspace | | `w` |
+| Edit the workspace file | | `e` |
+| Quit | | `q` |
+
+All keys are listed in [docs/keys.md](docs/keys.md).
+
+## Platform support
+
+| Platform | Status |
+|---|---|
+| Linux (Debian, Ubuntu, Fedora, Arch, openSUSE, ...) | Supported. This is the main platform. |
+| macOS | Experimental. It should work, but it is not tested on real hardware yet. Reports are welcome. |
+| Windows | Use it inside [WSL](https://learn.microsoft.com/windows/wsl/). Native Windows is not supported. |
+| Remote servers over SSH | Works. `terminal` and `background` modes are the useful ones there. |
+
+Check what cmdpanel detected on your system:
+
+```bash
+cmdpanel --check
+```
+
+It prints your shell, whether terminal output can be recorded, and which terminal opens new windows.
+If something does not work, see [docs/troubleshooting.md](docs/troubleshooting.md).
+
+## Documentation
+
+- [Configuration reference](docs/configuration.md): every field and setting
+- [Workspaces](docs/workspaces.md): picker, switching, trust
+- [Keyboard and mouse](docs/keys.md)
+- [Troubleshooting](docs/troubleshooting.md)
+- [Changelog](CHANGELOG.md)
+
+## Contributing
+
+Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Acknowledgements
+
+- Built on [Textual](https://textual.textualize.io/) by Textualize.
+- Developed with the help of [Claude Code](https://claude.com/claude-code), Anthropic's AI coding assistant.
+
+## License
+
+To be decided before the first public release.
