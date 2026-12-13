@@ -1,0 +1,82 @@
+# cmdpanel starter workspace
+#
+# scripts/install.sh copies this file to ~/.config/cmdpanel/commands.yaml. Edit it
+# freely (press `e` inside cmdpanel); changes are picked up when you save.
+# Every option is described in docs/configuration.md.
+#
+# The commands work on most Linux distributions (Debian/Ubuntu, Fedora, Arch,
+# openSUSE). Delete what you don't need and add your own.
+
+name: My computer
+
+groups:
+  - name: System
+    buttons:
+      - name: Disk usage
+        cmd: df -h -x tmpfs -x devtmpfs -x squashfs -x overlay
+        mode: background
+      - name: Memory
+        cmd: free -h
+        mode: background
+      - name: Uptime and load
+        cmd: uptime
+        mode: background
+      - name: Biggest folders in home
+        cmd: du -h --max-depth=1 ~ 2>/dev/null | sort -h | tail -n 15
+        mode: background
+      - name: Process monitor
+        # htop if installed, top otherwise. Quit it with q to return to cmdpanel.
+        cmd: if command -v htop >/dev/null; then htop; else top; fi
+      - name: Follow system log
+        cmd: journalctl -f
+        mode: window
+
+  - name: Network
+    buttons:
+      - name: IP addresses
+        cmd: ip -brief address
+        mode: background
+      - name: Listening ports
+        cmd: ss -tuln
+        mode: background
+      - name: Ping gateway (30 s)
+        cmd: ping -c 30 "$(ip route | awk '/^default/ {print $3; exit}')"
+        mode: background
+
+  - name: SSH server
+    buttons:
+      # The unit is called "ssh" on Debian/Ubuntu and "sshd" on Fedora/Arch/openSUSE.
+      - name: SSH start
+        cmd: sudo systemctl start "$(systemctl cat ssh.service >/dev/null 2>&1 && echo ssh || echo sshd)"
+        status: systemctl is-active --quiet ssh || systemctl is-active --quiet sshd
+      - name: SSH stop
+        cmd: sudo systemctl stop "$(systemctl cat ssh.service >/dev/null 2>&1 && echo ssh || echo sshd)"
+        confirm: true
+
+  - name: Apps
+    buttons:
+      # GUI apps use mode: detach - they keep running after cmdpanel exits.
+      - name: Files
+        cmd: xdg-open ~
+        mode: detach
+      - name: Firefox
+        cmd: firefox
+        mode: detach
+
+  - name: Maintenance
+    buttons:
+      - name: Update system
+        # Picks the package manager of your distribution. Asks for your sudo password.
+        cmd: |
+          if command -v apt-get >/dev/null; then sudo apt-get update && sudo apt-get upgrade
+          elif command -v dnf >/dev/null; then sudo dnf upgrade --refresh
+          elif command -v pacman >/dev/null; then sudo pacman -Syu
+          elif command -v zypper >/dev/null; then sudo zypper refresh && sudo zypper update
+          else echo "No supported package manager found (apt, dnf, pacman, zypper)"; exit 1
+          fi
+      - name: Update Flatpak apps
+        cmd: flatpak update
+      - name: Empty trash
+        cmd: gio trash --empty && echo "Trash emptied"
+        mode: background
+        confirm: true

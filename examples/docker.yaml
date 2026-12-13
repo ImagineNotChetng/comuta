@@ -1,0 +1,41 @@
+# Docker workspace. Put it next to your compose.yaml (or docker-compose.yml) -
+# commands run in this file's folder, so `docker compose` finds your project.
+
+name: Docker
+
+groups:
+  - name: Compose project
+    buttons:
+      - name: Up
+        cmd: docker compose up -d
+        mode: background
+        status: test -n "$(docker compose ps -q --status running 2>/dev/null)"
+      - name: Down
+        cmd: docker compose down
+        mode: background
+        confirm: true
+      - name: Logs
+        cmd: docker compose logs -f --tail 100
+        mode: background
+      - name: Rebuild and up
+        mode: background
+        steps:
+          - docker compose build
+          - docker compose up -d
+
+  - name: Docker
+    buttons:
+      - name: Running containers
+        cmd: docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}'
+        mode: background
+      - name: Disk usage
+        cmd: docker system df
+        mode: background
+      - name: Shell into a container
+        # terminal mode: you get a real interactive prompt
+        cmd: |
+          docker ps --format '{{.Names}}'
+          printf "Container name: "; read c && docker exec -it "$c" sh
+      - name: Clean up unused data
+        cmd: docker system prune
+        confirm: true

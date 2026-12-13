@@ -1,0 +1,64 @@
+# System administration workspace: services, logs, health checks, power.
+# Copy it anywhere (for example ~/ops/system.yaml) and open it with
+#   cmdpanel ~/ops/system.yaml
+
+name: System admin
+
+settings:
+  status_interval: 15
+
+groups:
+  - name: Health
+    buttons:
+      - name: Failed services
+        cmd: systemctl --failed --no-pager
+        mode: background
+      - name: Errors since boot
+        cmd: journalctl -p err -b --no-pager | tail -n 100
+        mode: background
+      - name: Block devices
+        cmd: lsblk -o NAME,SIZE,TYPE,FSTYPE,MOUNTPOINTS
+        mode: background
+      - name: Health report
+        # steps run one after another and stop at the first failure
+        mode: background
+        steps:
+          - uptime
+          - free -h
+          - df -h /
+          - systemctl --failed --no-pager
+
+  - name: Web server
+    buttons:
+      # Change "nginx" to the service you care about. The status dot turns green
+      # when the service runs.
+      - name: nginx restart
+        cmd: sudo systemctl restart nginx
+        status: systemctl is-active --quiet nginx
+        confirm: true
+      - name: nginx config test
+        cmd: sudo nginx -t
+      - name: nginx logs
+        cmd: journalctl -u nginx -f
+        mode: window
+
+  - name: Logs
+    buttons:
+      - name: Follow everything
+        cmd: journalctl -f
+        mode: window
+      - name: Kernel messages
+        cmd: sudo dmesg --human --follow
+        mode: window
+      - name: Logins
+        cmd: last -n 20
+        mode: background
+
+  - name: Power
+    buttons:
+      - name: Reboot
+        cmd: systemctl reboot
+        confirm: true
+      - name: Shut down
+        cmd: systemctl poweroff
+        confirm: true

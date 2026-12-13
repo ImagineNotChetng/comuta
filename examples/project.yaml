@@ -1,0 +1,53 @@
+# Workspace for a code project. Save it as cmdpanel.yaml in the project root;
+# commands then run in the project folder. Adjust the commands to your stack
+# (npm, make, cargo, go, mvn...).
+
+name: My project
+
+groups:
+  - name: Git
+    buttons:
+      - name: Status
+        cmd: git status --short --branch
+        mode: background
+      - name: Pull
+        cmd: git pull --rebase
+        mode: background
+      - name: Log
+        cmd: git log --oneline --graph --decorate -n 30
+        mode: background
+      - name: Commit everything
+        # terminal mode, so git can open your editor for the message
+        cmd: git add -A && git commit
+
+  - name: Develop
+    buttons:
+      - name: Install dependencies
+        cmd: npm install
+        mode: background
+      - name: Dev server
+        cmd: npm run dev
+        mode: background
+      - name: Tests
+        cmd: npm test
+        mode: background
+      - name: Open editor and browser
+        # parallel: start several things at once
+        mode: detach
+        parallel:
+          - code .
+          - xdg-open http://localhost:3000
+
+  - name: Release
+    buttons:
+      - name: Build
+        mode: background
+        steps:
+          - npm ci
+          - npm run lint
+          - npm run build
+      - name: Frontend build
+        # cwd is relative to this file's folder
+        cmd: npm run build
+        mode: background
+        cwd: frontend
