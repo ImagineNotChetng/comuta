@@ -1,0 +1,241 @@
+"""The main screen: running commands, jobs, keys and mouse."""
+from __future__ import annotations
+
+import cmdpanel.app as cp
+from conftest import run
+
+DEMO = """\
+settings: {status_interval: 1}
+groups:
+  - name: G1
+    buttons:
+      - {name: Hello, cmd: "echo hello; echo world; exit 3", mode: background}
+      - {name: Up, cmd: "true", mode: background, status: "true"}
+      - {name: Down, cmd: "true", mode: background, status: "false"}
+  - name: G2
+    buttons:
+      - {name: Steps, mode: background, steps: ["echo one", "false", "echo never"]}
+      - {name: Par, mode: background, parallel: ["echo a", "echo b"]}
+      - {name: Det, mode: detach, cmd: "true"}
+      - {name: Sleepy, mode: background, cmd: "sleep 30"}
+      - {name: Danger, mode: background, cmd: "echo boom", confirm: true}
+"""
+
+
+def items_of(app):
+    return {i.command.name: i for i in app.query(cp.CommandItem)}
+
+
+def focused(app) -> str:
+    f = app.focused
+    return type(f).__name__ + (f"({f.command.name})" if isinstance(f, cp.CommandItem) else "")
+
+
+def kill_key_active(app) -> bool:
+    binding = app.screen.active_bindings.get("k")
+    return bool(binding and binding.enabled)
+
+
+def test_commands_jobs_marking_filter_and_reload(workspace, registry):
+    path = workspace(DEMO)
+
+    async def body():
+        app = cp.CmdPanel(registry, path)
+        async with app.run_test(size=(120, 40)) as pilot:
+            await pilot.pause(1.5)
+            items = items_of(app)
+            assert len(items) == 8
+            assert items["Up"].status is True and items["Down"].status is False
+
+            await pilot.click(items["Hello"])
+            await pilot.pause(0.8)
+            job = app.jobs[-1]
+            assert job.state == "failed" and job.rc == 3 and "world" in job.lines
+
+            await pilot.click(items["Steps"])
+            await pilot.pause(0.8)
+            job = app.jobs[-1]
+            assert job.rc != 0 and not any(line.strip() == "never" for line in job.lines)
+
+            # Mark two buttons (Ctrl+click and Space), run them together with x.
+            await pilot.click(items["Par"], control=True)
+            items["Det"].focus()
+            await pilot.press("space")
+            assert items["Par"].marked and items["Det"].marked
+            await pilot.press("x")
+            await pilot.pause(0.8)
+            states = [(j.name, j.state) for j in app.jobs]
+            assert ("Par [1]", "ok") in states and ("Par [2]", "ok") in states and ("Det", "launched") in states
+            assert not items["Par"].marked
+
+            # Kill a running job from the Jobs panel.
+            await pilot.click(items["Sleepy"])
+            await pilot.pause(0.5)
+            await pilot.press("tab", "k", "escape")
+            await pilot.pause(0.5)
+            assert app.jobs[-1].state == "killed"
+
+            # confirm: true asks first.
+            await pilot.click(items["Danger"])
+            await pilot.pause(0.3)
+            count = len(app.jobs)
+            await pilot.press("n")
+            await pilot.pause(0.3)
+            assert len(app.jobs) == count
+            await pilot.click(items["Danger"])
+            await pilot.pause(0.3)
+            await pilot.press("y")
+            await pilot.pause(0.6)
+            assert app.jobs[-1].name == "Danger" and app.jobs[-1].state == "ok"
+
+            # Filter hides buttons and empty groups; Esc clears it.
+            await pilot.press("slash", *"par")
+            await pilot.pause(0.2)
+            hidden = [n for n, i in items.items() if i.has_class("hidden")]
+            assert "Par" not in hidden and "Hello" in hidden
+            g1 = [label for label in app.query(".group") if label.name == "G1"][0]
+            assert g1.has_class("hidden")
+            await pilot.press("escape")
+            await pilot.pause(0.2)
+            assert not any(i.has_class("hidden") for i in items.values())
+
+            # Hot reload: a broken file keeps the old buttons, a valid one replaces them.
+            path.write_text("groups: [{name: X, buttons: [{name: bad}]}]")
+            await pilot.pause(2.5)
+            assert len(list(app.query(cp.CommandItem))) == 8
+            path.write_text("groups: [{name: X, buttons: [{name: Only, cmd: 'true'}]}]")
+            await pilot.pause(2.5)
+            assert [i.command.name for i in app.query(cp.CommandItem)] == ["Only"]
+
+    run(body())
+
+
+def test_tab_cycles_panels_and_clicks_focus_them(workspace, registry):
+    path = workspace(
+        """\
+        groups:
+          - name: G
+            buttons:
+              - {name: A, cmd: "seq 1 200", mode: background}
+              - {name: B, cmd: "echo bee", mode: background}
+              - {name: C, cmd: "echo sea", mode: background, confirm: true}
+        """
+    )
+
+    async def body():
+        app = cp.CmdPanel(registry, path)
+        async with app.run_test(size=(110, 34)) as pilot:
+            await pilot.pause(1)
+            items = items_of(app)
+            await pilot.press("down", "down", "down")
+            assert focused(app) == "CommandItem(C)"
+            await pilot.press("up", "enter")
+            await pilot.pause(0.5)
+            await pilot.click(items["A"])
+            await pilot.pause(0.6)
+
+            await pilot.press("tab")
+            assert focused(app) == "JobList"
+            await pilot.press("up")
+            await pilot.pause(0.2)
+            assert app.shown_job.name == "B"
+            await pilot.press("down")
+            await pilot.pause(0.2)
+            assert app.shown_job.name == "A"
+
+            await pilot.press("tab")
+            assert focused(app) == "OutputLog"
+            log = app.query_one("#log")
+            await pilot.press("home")
+            await pilot.pause(0.2)
+            assert log.scroll_y == 0
+            await pilot.press("pagedown")
+            await pilot.pause(0.2)
+            assert log.scroll_y > 0
+
+            await pilot.press("tab")
+            assert focused(app) == "CommandItem(A)"
+            await pilot.press("shift+tab")
+            assert focused(app) == "OutputLog"
+            await pilot.press("escape")
+            assert focused(app) == "CommandItem(A)"
+
+            await pilot.click("#log")
+            await pilot.pause(0.2)
+            assert focused(app) == "OutputLog"
+            await pilot.click(list(app.query(cp.JobItem))[0])
+            await pilot.pause(0.2)
+            assert focused(app) == "JobList" and app.shown_job.name == "B"
+            await pilot.click(".group")
+            await pilot.pause(0.2)
+            assert focused(app) == "CommandItem(A)"
+
+            # Tab inside a dialog stays in the dialog.
+            await pilot.click(items["C"])
+            await pilot.pause(0.3)
+            await pilot.press("tab")
+            assert isinstance(app.screen, cp.ConfirmScreen)
+            await pilot.press("n")
+
+    run(body())
+
+
+def test_kill_key_only_in_jobs_panel_for_a_running_job(workspace, registry):
+    path = workspace(
+        """\
+        groups:
+          - name: G
+            buttons:
+              - {name: Long, cmd: "sleep 30", mode: background}
+              - {name: Quick, cmd: "echo done", mode: background}
+        """
+    )
+
+    async def body():
+        app = cp.CmdPanel(registry, path)
+        async with app.run_test(size=(140, 34)) as pilot:
+            await pilot.pause(1)
+            items = items_of(app)
+            await pilot.click(items["Long"])
+            await pilot.pause(0.5)
+            await pilot.click(items["Quick"])
+            await pilot.pause(0.8)
+            assert not kill_key_active(app)
+            await pilot.press("k")
+            await pilot.pause(0.2)
+            assert app.jobs[0].state == "running"
+
+            # Entering the Jobs panel selects the running job.
+            await pilot.press("tab")
+            await pilot.pause(0.2)
+            assert app.shown_job.name == "Long" and kill_key_active(app)
+            await pilot.press("down")
+            await pilot.pause(0.2)
+            assert not kill_key_active(app)
+            await pilot.press("up", "k")
+            await pilot.pause(0.4)
+            assert app.jobs[0].state == "killed" and not kill_key_active(app)
+
+    run(body())
+
+
+def test_left_panel_fits_the_longest_button(workspace, registry):
+    path = workspace(
+        """\
+        groups:
+          - name: G
+            buttons:
+              - {name: Short, cmd: "true", mode: background}
+              - {name: A considerably longer button name, cmd: "true", mode: background}
+        """
+    )
+
+    async def body():
+        app = cp.CmdPanel(registry, path)
+        async with app.run_test(size=(140, 34)) as pilot:
+            await pilot.pause(1)
+            width = app.query_one("#left").size.width
+            longest = len("A considerably longer button name")
+            assert longest < width <= longest + 12
+
+    run(body())

@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:  # the release workflow runs the tests first
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Tests (${{ matrix.os }}, Python ${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    # macOS support is experimental: report failures without failing the run.
+    continue-on-error: ${{ startsWith(matrix.os, 'macos') }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+        include:
+          - os: macos-latest
+            python: "3.12"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Test
+        run: python -m pytest -v
+
+  scripts:
+    name: Install scripts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ShellCheck
+        run: shellcheck scripts/*.sh
+      - name: Install, upgrade, uninstall and purge in a throwaway home
+        run: |
+          export HOME="$RUNNER_TEMP/home" PATH="$RUNNER_TEMP/home/.local/bin:$PATH"
+          mkdir -p "$HOME"
+          scripts/install.sh
+          cmdpanel --version
+          cmdpanel --check
+          scripts/install.sh                       # upgrade keeps the workspace
+          test -f "$HOME/.config/cmdpanel/commands.yaml"
+          "$HOME/.local/share/cmdpanel/uninstall.sh" --yes
+          test ! -e "$HOME/.local/bin/cmdpanel"
+          test -d "$HOME/.config/cmdpanel"         # settings are kept
+          scripts/install.sh --no-desktop
+          scripts/uninstall.sh --purge --yes
+          test ! -e "$HOME/.config/cmdpanel" && test ! -e "$HOME/.local/share/cmdpanel"

@@ -1,0 +1,116 @@
+"""End-to-end tests in a real pseudo terminal: terminal mode and the startup picker."""
+from __future__ import annotations
+
+import fcntl
+import os
+import pty
+import re
+import select
+import shutil
+import struct
+import sys
+import termios
+import time
+
+import pytest
+
+pytestmark = pytest.mark.skipif(shutil.which("script") is None, reason="needs the `script` command")
+
+ANSI = re.compile(rb"\x1b\[[0-9;?]*[A-Za-z]|\x1b[()][A-Z0-9]|\x1b[=>]")
+
+
+class Terminal:
+    """cmdpanel running in a pty, 120x40."""
+
+    def __init__(self, args, cwd, env):
+        self.buf = b""
+        self.pid, self.fd = pty.fork()
+        if self.pid == 0:  # child
+            os.chdir(cwd)
+            os.environ.update(env, TERM="xterm-256color")
+            os.execv(sys.executable, [sys.executable, "-m", "cmdpanel", *args])
+        fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 120, 0, 0))
+
+    def until(self, pattern: bytes, timeout: float = 15) -> bool:
+        end = time.time() + timeout
+        while time.time() < end:
+            ready, _, _ = select.select([self.fd], [], [], 0.2)
+            if ready:
+                try:
+                    self.buf += os.read(self.fd, 65536)
+                except OSError:
+                    return False
+            if re.search(pattern, self.buf):
+                return True
+        return False
+
+    def send(self, data: bytes) -> None:
+        self.buf = b""
+        os.write(self.fd, data)
+
+    def exited(self, timeout: float = 8) -> bool:
+        end = time.time() + timeout
+        while time.time() < end:
+            self.until(rb"\Z(?!x)", 0.3)  # keep draining output
+            pid, _ = os.waitpid(self.pid, os.WNOHANG)
+            if pid == self.pid:
+                return True
+        return False
+
+    def close(self) -> None:
+        try:
+            os.kill(self.pid, 9)
+            os.waitpid(self.pid, 0)
+        except (ProcessLookupError, ChildProcessError):
+            pass
+        os.close(self.fd)
+
+
+@pytest.fixture
+def ask_workspace(tmp_path):
+    path = tmp_path / "ask.yaml"
+    path.write_text(
+        "groups:\n"
+        "  - name: T\n"
+        "    buttons:\n"
+        "      - name: Ask\n"
+        "        cmd: 'read -p \"Name? \" n; echo \"hi $n\"; exit 4'\n"
+    )
+    config = tmp_path / "config"
+    (config / "cmdpanel").mkdir(parents=True)
+    (config / "cmdpanel/workspaces.yaml").write_text(
+        f"workspaces:\n- path: {path.resolve()}\n  trusted: true\n  last_used: 1\n"
+    )
+    return path, {"XDG_CONFIG_HOME": str(config), "XDG_CACHE_HOME": str(tmp_path / "cache"), "SHELL": "/bin/bash"}
+
+
+def test_terminal_mode_is_interactive_and_recorded(ask_workspace, tmp_path):
+    path, env = ask_workspace
+    term = Terminal([str(path)], tmp_path, env)
+    try:
+        assert term.until(rb"Ask"), "UI did not start"
+        time.sleep(0.5)
+        term.send(b"\r")
+        assert term.until(rb"Name\? "), "command did not get the terminal"
+        term.send(b"bob\r")
+        assert term.until(rb"press Enter to return")
+        assert b"hi bob" in ANSI.sub(b"", term.buf) and b"exit 4" in ANSI.sub(b"", term.buf)
+        term.send(b"\r")
+        assert term.until(rb"hi bob", 8), "recorded output not shown in the output pane"
+        term.send(b"q")
+        assert term.exited()
+    finally:
+        term.close()
+
+
+def test_startup_picker_opens_a_recent_workspace(ask_workspace, tmp_path):
+    _, env = ask_workspace
+    term = Terminal([], tmp_path, env)
+    try:
+        assert term.until(rb"Open workspace") and term.until(rb"ask")
+        term.send(b"\r")
+        assert term.until(rb"Ask"), "workspace did not open"
+        term.send(b"q")
+        assert term.exited()
+    finally:
+        term.close()

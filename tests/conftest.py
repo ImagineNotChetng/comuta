@@ -1,0 +1,113 @@
+"""Shared fixtures.
+
+Every test runs with its own config and cache folders, so the tests never touch
+your real ~/.config/cmdpanel. The environment is set before cmdpanel is imported
+because the module computes its default paths at import time.
+"""
+from __future__ import annotations
+
+import asyncio
+import os
+import tempfile
+import textwrap
+from pathlib import Path
+
+_SESSION_HOME = Path(tempfile.mkdtemp(prefix="cmdpanel-tests-"))
+os.environ["XDG_CONFIG_HOME"] = str(_SESSION_HOME / "config")
+os.environ["XDG_CACHE_HOME"] = str(_SESSION_HOME / "cache")
+os.environ["SHELL"] = "/bin/bash"
+
+import pytest  # noqa: E402
+
+import cmdpanel.app as cp  # noqa: E402
+
+STUB_TERMINAL = """#!/bin/sh
+# Fake terminal emulator: record argv, then run the command without a tty
+# (Enter supplied) unless STUB_NORUN is set.
+printf '%s\\n' "$@" > "$STUB_OUT.argv"
+[ -n "$STUB_NORUN" ] && exit 0
+printf '\\n' | "$@" > "$STUB_OUT.out" 2>&1
+"""
+
+
+def run(coro) -> None:
+    """Run an async test body."""
+    asyncio.run(coro)
+
+
+@pytest.fixture(autouse=True)
+def isolated(tmp_path, monkeypatch):
+    """Per-test folders for logs and the launch folder."""
+    monkeypatch.setattr(cp, "LOG_DIR", tmp_path / "logs")
+    monkeypatch.setattr(cp, "LAUNCH_DIR", tmp_path)
+    yield
+
+
+@pytest.fixture
+def registry(tmp_path):
+    return cp.Registry(tmp_path / "workspaces.yaml")
+
+
+@pytest.fixture
+def workspace(tmp_path, registry):
+    """Write a workspace file and trust it: workspace(yaml_text, name=...) -> Path."""
+
+    def make(text: str, name: str = "cmdpanel.yaml", trusted: bool | None = True) -> Path:
+        path = (tmp_path / name).resolve()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(textwrap.dedent(text))
+        if trusted is not None:
+            registry.set_trusted(path, trusted)
+        return path
+
+    return make
+
+
+@pytest.fixture
+def wsroot(tmp_path, monkeypatch):
+    """A folder tree with workspaces, a non-workspace YAML file and folders Search must skip."""
+    root = tmp_path / "wsroot"
+    alpha = """\
+        name: Alpha
+        groups:
+          - name: A
+            buttons:
+              - {name: Where, cmd: pwd, mode: background}
+              - {name: Sub, cmd: pwd, mode: background, cwd: sub}
+              - {name: Long, cmd: "sleep 30", mode: background}
+        """
+    files = {
+        "alpha/cmdpanel.yaml": alpha,
+        ".hidden/secret.yaml": alpha,
+        "node_modules/pkg/cmdpanel.yaml": alpha,
+        "beta/deep/tools.yaml": """\
+            groups:
+              - name: B
+                buttons:
+                  - {name: Beta up, cmd: "true", mode: background, status: "touch status-ran; true"}
+            """,
+        "other/notes.yaml": "foo: 1\nbar: [1, 2]\n",
+    }
+    for rel, text in files.items():
+        p = root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text(textwrap.dedent(text))
+    (root / "alpha/sub").mkdir()
+    monkeypatch.setattr(cp, "LAUNCH_DIR", root)
+    return root
+
+
+@pytest.fixture
+def stub_terminal(tmp_path, monkeypatch):
+    """Make window mode and 'open in new window' use a fake terminal. Returns the STUB_OUT prefix."""
+    bindir = tmp_path / "bin"
+    bindir.mkdir()
+    stub = bindir / "fake-term"
+    stub.write_text(STUB_TERMINAL)
+    stub.chmod(0o755)
+    out = tmp_path / "term"
+    monkeypatch.setenv("PATH", f"{bindir}{os.pathsep}{os.environ['PATH']}")
+    monkeypatch.setenv("STUB_OUT", str(out))
+    monkeypatch.setattr(cp, "LINUX_TERMINALS", [["fake-term"]])
+    monkeypatch.setattr(cp, "MAC_TERMINALS", [["fake-term"]])
+    return out

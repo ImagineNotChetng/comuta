@@ -24,6 +24,9 @@ classifiers = [
     "Topic :: Utilities",
 ]
 
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
 [project.urls]
 Homepage = "https://github.com/musaburak/cmdpanel"
 Documentation = "https://github.com/musaburak/cmdpanel/tree/main/docs"
@@ -38,3 +41,11 @@ where = ["src"]
 
 [tool.setuptools.dynamic]
 version = { attr = "cmdpanel.app.__version__" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = [
+    # Textual's test harness closes the event loop while finished subprocess
+    # transports are still referenced; harmless, but noisy.
+    "ignore::pytest.PytestUnraisableExceptionWarning",
+]
