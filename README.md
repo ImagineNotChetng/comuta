@@ -265,4 +265,4 @@ Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBU
 
 ## License
 
-To be decided before the first public release.
+cmdpanel is released under the [MIT License](LICENSE). Copyright (c) 2026 Musa Burak Erdihan.

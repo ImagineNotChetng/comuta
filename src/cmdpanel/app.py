@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 Musa Burak Erdihan
 """cmdpanel - a mouse-friendly command launcher that lives in your terminal.
 
 A workspace is a YAML file with commands, in any folder. Start cmdpanel with a
