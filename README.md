@@ -1,5 +1,9 @@
 # cmdpanel
 
+[![CI](https://github.com/musaburak/cmdpanel/actions/workflows/ci.yml/badge.svg)](https://github.com/musaburak/cmdpanel/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/musaburak/cmdpanel?sort=semver)](https://github.com/musaburak/cmdpanel/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 **Your everyday terminal commands, one click away.**
 
 cmdpanel is a mouse-friendly command launcher that runs inside your terminal.
@@ -75,6 +79,10 @@ The script needs no root. It creates:
 | `~/.local/share/applications/cmdpanel.desktop` | An app menu entry (Linux; skip it with `--no-desktop`) |
 | `~/.config/cmdpanel/commands.yaml` | The starter workspace, only if the file does not exist yet |
 
+This installs the latest development version from the `main` branch. To install
+a [release](https://github.com/musaburak/cmdpanel/releases) instead, check out its
+tag before running the script, for example `git checkout v0.1.0`.
+
 The script uses [uv](https://docs.astral.sh/uv/) when it is installed and falls back to `python3 -m venv` otherwise.
 On Debian and Ubuntu, the fallback needs the `python3-venv` package.
 After installing you can delete the cloned folder.
@@ -97,6 +105,7 @@ uv tool install git+https://github.com/musaburak/cmdpanel.git
 pipx install git+https://github.com/musaburak/cmdpanel.git
 ```
 
+To install a specific release, add its tag: `git+https://github.com/musaburak/cmdpanel.git@v0.1.0`.
 These install only the `cmdpanel` command. To get a first workspace, start `cmdpanel` and create one in the **New** tab of the picker, or copy one of the [examples](examples/).
 
 ## Uninstall

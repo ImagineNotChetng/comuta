@@ -6,8 +6,6 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
-## [0.1.0] - first public release
-
 ### Added
 - Command panel built from a YAML workspace file, with groups, mouse and keyboard control.
 - Run modes `terminal`, `background`, `detach` and `window`.
@@ -22,3 +20,4 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Hot reload of the workspace file, filtering, and editing in `$EDITOR`.
 - `scripts/install.sh` / `uninstall.sh --purge`, packaging for `uv tool` / `pipx`, and `--check` / `--version`.
 - Linux support. Experimental macOS support (BSD `script`, Terminal.app).
+- Released under the MIT License.

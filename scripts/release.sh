@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# Prepare a cmdpanel release: set the version, date the changelog, commit and tag.
+# Nothing is pushed. Pushing the tag starts the release workflow on GitHub.
+#
+#   scripts/release.sh 0.2.0          prepare v0.2.0
+#   scripts/release.sh 0.2.0-rc.1     prepare a pre-release
+#
+# See docs/releasing.md.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+APP="src/cmdpanel/app.py"
+REPO_URL="https://github.com/musaburak/cmdpanel"
+
+die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
+say() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
+
+case "${1:-}" in
+    -h|--help|"") sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+esac
+VERSION="$1"
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] \
+    || die "'$VERSION' is not a version like 1.2.3 or 1.2.3-rc.1"
+
+cd "$ROOT"
+[ -z "$(git status --porcelain)" ] || die "the working tree has uncommitted changes"
+[ "$(git branch --show-current)" = "main" ] || die "releases are made from the main branch"
+git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null && die "tag v$VERSION already exists"
+
+CURRENT=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' "$APP")
+say "Current version: $CURRENT -> new version: $VERSION"
+
+python3 - "$VERSION" "$REPO_URL" <<'PY'
+import datetime, re, sys
+version, url = sys.argv[1], sys.argv[2]
+
+# Check and prepare everything first, write files only at the end.
+log_file = "CHANGELOG.md"
+log = open(log_file).read()
+match = re.search(r"^## \[Unreleased\]\n(.*?)(?=^## \[|^\[[^\]]+\]: |\Z)", log, re.M | re.S)
+if not match or not match.group(1).strip():
+    sys.exit("error: CHANGELOG.md has nothing under [Unreleased]; describe the changes first")
+today = datetime.date.today().isoformat()
+notes = match.group(1).strip()
+log = log[: match.start()] + f"## [Unreleased]\n\n## [{version}] - {today}\n\n{notes}\n\n" + log[match.end():]
+
+# Link references at the bottom: [Unreleased] compares with the new tag.
+log = re.sub(r"^\[[^\]]+\]: .*\n?", "", log, flags=re.M).rstrip() + "\n\n"
+versions = re.findall(r"^## \[(\d[^\]]*)\]", log, re.M)
+links = [f"[Unreleased]: {url}/compare/v{version}...HEAD"]
+for i, v in enumerate(versions):
+    older = versions[i + 1 :]
+    links.append(f"[{v}]: {url}/compare/v{older[0]}...v{v}" if older else f"[{v}]: {url}/releases/tag/v{v}")
+log += "\n".join(links) + "\n"
+
+app_file = "src/cmdpanel/app.py"
+app, n = re.subn(r'^__version__ = ".*"$', f'__version__ = "{version}"', open(app_file).read(), count=1, flags=re.M)
+if n != 1:
+    sys.exit("error: __version__ not found in " + app_file)
+
+open(log_file, "w").write(log)
+open(app_file, "w").write(app)
+PY
+
+git add "$APP" CHANGELOG.md
+git commit -q -m "Release v$VERSION"
+git tag -a "v$VERSION" -m "cmdpanel v$VERSION"
+say "Created commit and tag v$VERSION:"
+git --no-pager log -1 --stat --format='  %h %s'
+cat <<MSG
+
+Check the changes, then publish:
+
+    git push origin main v$VERSION
+
+To undo before pushing:
+
+    git tag -d v$VERSION && git reset --hard HEAD~1
+MSG
