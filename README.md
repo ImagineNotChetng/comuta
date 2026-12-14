@@ -235,6 +235,17 @@ groups:
 Commands run in the workspace file's folder. A project workspace saved as
 `~/projects/app/comuta.yaml` therefore runs `npm test` in `~/projects/app`.
 
+### With an AI agent
+
+Rather write no YAML at all? `comuta prompt` prints a guide for AI coding
+agents: what comuta does, the file format, its rules, and your system (OS,
+shell, terminal). Tell your agent, for example:
+
+> Run `comuta prompt` and follow it: add this project's tests to comuta.yaml.
+
+The agent asks you a few short questions where it needs to, writes the file and
+checks it with `comuta check`.
+
 ### Run modes
 
 | `mode` | What happens | Good for |

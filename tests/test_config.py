@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -11,6 +12,8 @@ import pytest
 import comuta
 from comuta import config as comuta_config
 from comuta import registry as comuta_registry
+from comuta import terminals
+from comuta.cli import prompt as cli_prompt
 from comuta.cli import setup as cli_setup
 
 REPO = Path(__file__).resolve().parent.parent
@@ -324,3 +327,30 @@ def test_starter_ships_with_the_package_for_each_system():
 
 def test_old_workspace_file_name_still_names_the_workspace(tmp_path):
     assert comuta_config.workspace_name(tmp_path / "proj/cmdpanel.yaml") == "proj"
+
+
+def test_prompt_lists_every_key_and_mode_and_fills_every_placeholder(monkeypatch):
+    monkeypatch.setattr(terminals, "os_label", lambda: "TestOS 1.0 (Linux)")
+    text = cli_prompt.prompt_text()
+    assert "TestOS 1.0 (Linux)" in text and comuta_config.MODES[0] in text
+    for keys in comuta_config.LEVELS.values():
+        for key in keys:
+            assert f"`{key}`" in text, key
+    for mode in comuta_config.MODES:
+        assert f"`{mode}`" in text, mode
+    assert not re.findall(r"\{\w+\}", text), "unfilled placeholder"
+
+
+def test_prompt_example_is_a_valid_workspace(tmp_path):
+    example = re.search(r"```yaml\n(.*?)```", cli_prompt.prompt_text(), re.S).group(1)
+    path = tmp_path / "comuta.yaml"
+    path.write_text(example)
+    config, problems = comuta_config.check_config(path)
+    assert config is not None and not problems, [str(p) for p in problems]
+    assert {c.mode for c in config.commands} >= {"terminal", "background"}
+
+
+def test_prompt_command_prints_the_guide(tmp_path):
+    out = _cli_in(tmp_path, "prompt")
+    assert out.returncode == 0 and out.stdout.startswith("# Writing a comuta workspace")
+    assert "comuta check FILE" in out.stdout

@@ -58,11 +58,6 @@ def _check_file(path: Path) -> Config | None:
 
 
 def _environment(config: Config | None) -> None:
-    shell = config.shell if config else os.environ.get("SHELL") or "/bin/bash"
-    recorder = {"util-linux": "util-linux script", "bsd": "BSD script"}.get(
-        terminals.script_flavor() or "", "none (output of terminal-mode commands is not recorded)")
-    configured = config.terminal if config else None
-    terminal = configured or " ".join(terminals.detect_terminal() or ["none found - set settings.terminal"])
-    print(f"shell:             {shell}")
-    print(f"terminal recorder: {recorder}")
-    print(f"window terminal:   {terminal}{'' if configured else '  (auto-detected)'}")
+    print(f"shell:             {config.shell if config else os.environ.get('SHELL') or '/bin/bash'}")
+    print(f"terminal recorder: {terminals.recorder_label()}")
+    print(f"window terminal:   {terminals.window_terminal_label(config.terminal if config else None)}")

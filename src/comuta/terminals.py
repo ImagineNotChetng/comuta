@@ -4,6 +4,7 @@
 recorder for terminal mode, and the command lines built for them."""
 from __future__ import annotations
 
+import platform
 import shlex
 import shutil
 import subprocess
@@ -113,3 +114,29 @@ def read_typescript(path: Path) -> list[str]:
 
 
 MAX_LINES = 5000
+
+
+def recorder_label() -> str:
+    """How the output of terminal-mode commands is recorded, in words."""
+    return {"util-linux": "util-linux script", "bsd": "BSD script"}.get(
+        script_flavor() or "", "none (output of terminal-mode commands is not recorded)")
+
+
+def window_terminal_label(configured: str | None = None) -> str:
+    """The terminal window mode opens, in words."""
+    if configured:
+        return configured
+    return " ".join(detect_terminal() or ["none found - set settings.terminal"]) + "  (auto-detected)"
+
+
+def os_label() -> str:
+    """The operating system, e.g. "Pop!_OS 24.04 LTS (Linux)" or "macOS 15.2"."""
+    if IS_MAC:
+        return f"macOS {platform.mac_ver()[0]}".strip()
+    try:
+        release = platform.freedesktop_os_release()
+    except OSError:
+        return platform.system() or sys.platform
+    name = release.get("PRETTY_NAME") or release.get("NAME") or ""
+    system = platform.system()
+    return f"{name} ({system})" if name and name != system else (name or system)

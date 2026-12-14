@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Musa Burak Erdihan
-"""Command line: `comuta [FILE]` starts the app; `comuta check|setup|purge` run a command."""
+"""Command line: `comuta [FILE]` starts the app; `comuta check|setup|purge|prompt` run a command."""
 from __future__ import annotations
 
 import argparse
@@ -11,12 +11,13 @@ from .. import __version__
 from ..paths import tilde
 from ..registry import Registry, migrate_legacy_config, migrate_registry
 from ..ui.app import Comuta
-from . import check, purge, setup
+from . import check, prompt, purge, setup
 
 COMMANDS = {
     "check": "validate workspace files and show what comuta detected",
     "setup": "create the starter workspace and an app menu entry (run it once after installing)",
     "purge": "delete the app menu entry, settings, recent workspaces and cache (run it before uninstalling)",
+    "prompt": "print a guide for AI agents that write workspace files, with this system's details",
 }
 
 EPILOG = "commands:\n" + "\n".join(f"  {name:<8}{help}" for name, help in COMMANDS.items()) + """
@@ -70,6 +71,10 @@ def _command(name: str, argv: list[str]) -> None:
     elif name == "setup":
         parser.parse_args(argv)
         setup.run(_registry())
+    elif name == "prompt":
+        parser.epilog = "Example: comuta prompt > comuta-guide.md, or ask your agent to run it."
+        parser.parse_args(argv)
+        prompt.run()
     elif name == "purge":
         parser.add_argument("-y", "--yes", action="store_true", help="do not ask for confirmation")
         args = parser.parse_args(argv)

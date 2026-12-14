@@ -43,6 +43,8 @@ src/comuta/
   cli/check.py       comuta check
   cli/setup.py       comuta setup
   cli/purge.py       comuta purge
+  cli/prompt.py      comuta prompt, which fills in prompt.md
+  prompt.md          the guide for AI agents; keep it in step with config.py
   starters/          the starter workspaces for Linux and macOS
 ```
 

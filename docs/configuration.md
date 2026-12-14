@@ -21,6 +21,21 @@ groups:
 Changes are picked up as soon as you save the file. If the new version has an
 error, comuta shows it and keeps the last working version.
 
+## Writing it with an AI agent
+
+`comuta prompt` prints a guide for AI agents, filled in for your system:
+
+```bash
+comuta prompt
+```
+
+It explains what comuta does, lists every key and mode, gives the rules (for
+example `confirm: true` for anything destructive, fast read-only `status`
+commands, no secrets in the file), and shows your operating system, shell,
+window terminal and the path of your personal workspace. It tells the agent to
+ask you short questions and to finish with `comuta check`. Ask your agent to run
+it, or save it and give it the file: `comuta prompt > comuta-guide.md`.
+
 ## Checking a file
 
 `comuta check` lists every problem in a file at once, with its line number:

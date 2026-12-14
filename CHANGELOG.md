@@ -6,6 +6,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `comuta prompt` prints a guide for AI agents that write workspace files: what comuta does, the format and its rules, and your system (OS, shell, terminal). Ask your agent to run it; it asks you a few short questions, writes the file and checks it with `comuta check`.
+
 ## [0.2.0] - 2026-12-14
 
 ### Added
