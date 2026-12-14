@@ -42,25 +42,17 @@ groups:
       - name: Ping gateway (30 s)
         cmd: ping -c 30 "$(ip route | awk '/^default/ {print $3; exit}')"
         mode: background
-
-  - name: SSH server
-    buttons:
-      # The unit is called "ssh" on Debian/Ubuntu and "sshd" on Fedora/Arch/openSUSE.
-      - name: SSH start
-        cmd: sudo systemctl start "$(systemctl cat ssh.service >/dev/null 2>&1 && echo ssh || echo sshd)"
-        status: systemctl is-active --quiet ssh || systemctl is-active --quiet sshd
-      - name: SSH stop
-        cmd: sudo systemctl stop "$(systemctl cat ssh.service >/dev/null 2>&1 && echo ssh || echo sshd)"
-        confirm: true
+      - name: Internet
+        # The dot turns green while 1.1.1.1 answers. Change it to a host you care about.
+        cmd: ping -c 5 1.1.1.1
+        mode: background
+        status: ping -c 1 -W 1 1.1.1.1
 
   - name: Apps
     buttons:
       # GUI apps use mode: detach - they keep running after comuta exits.
       - name: Files
         cmd: xdg-open ~
-        mode: detach
-      - name: Firefox
-        cmd: firefox
         mode: detach
 
   - name: Maintenance
@@ -74,9 +66,10 @@ groups:
           elif command -v zypper >/dev/null; then sudo zypper refresh && sudo zypper update
           else echo "No supported package manager found (apt, dnf, pacman, zypper)"; exit 1
           fi
-      - name: Update Flatpak apps
-        cmd: flatpak update
       - name: Empty trash
-        cmd: gio trash --empty && echo "Trash emptied"
+        cmd: |
+          if command -v gio >/dev/null; then gio trash --empty && echo "Trash emptied"
+          else echo "gio is not installed - empty the trash from your file manager"; exit 1
+          fi
         mode: background
         confirm: true

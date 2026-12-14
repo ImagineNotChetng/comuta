@@ -10,7 +10,7 @@ It validates your starter workspace, or the file you pass, and shows what
 comuta detected:
 
 ```
-/home/you/.config/comuta/commands.yaml: OK, workspace "My computer", 16 commands
+/home/you/.config/comuta/commands.yaml: OK, workspace "My computer", 13 commands
 trust:             trusted
 shell:             /bin/bash
 terminal recorder: util-linux script

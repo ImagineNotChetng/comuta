@@ -49,24 +49,16 @@ groups:
         cmd: ping -c 30 "$(route -n get default | awk '/gateway:/ {print $2}')"
         mode: background
 
-  - name: SSH server (Remote Login)
-    buttons:
-      - name: SSH start
-        cmd: sudo systemsetup -setremotelogin on
-        status: nc -z -G 1 127.0.0.1 22
-
-      - name: SSH stop
-        cmd: sudo systemsetup -f -setremotelogin off
-        confirm: true
+      - name: Internet
+        # The dot turns green while 1.1.1.1 answers. Change it to a host you care about.
+        cmd: ping -c 5 1.1.1.1
+        mode: background
+        status: ping -c 1 -t 1 1.1.1.1
 
   - name: Apps
     buttons:
       - name: Finder
         cmd: open ~
-        mode: detach
-
-      - name: Firefox
-        cmd: open -a Firefox
         mode: detach
 
   - name: Maintenance
@@ -76,10 +68,6 @@ groups:
           if command -v brew >/dev/null; then brew update && brew upgrade
           else echo "Homebrew is not installed: https://brew.sh"; exit 1
           fi
-
-      - name: Check macOS updates
-        cmd: softwareupdate --list
-        mode: background
 
       - name: Empty trash
         cmd: osascript -e 'tell application "Finder" to empty trash' && echo "Trash emptied"

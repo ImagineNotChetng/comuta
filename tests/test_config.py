@@ -220,8 +220,8 @@ def test_purge_deletes_what_comuta_created_and_asks_first(tmp_path):
 def test_starter_ships_with_the_package_for_each_system():
     linux, mac = cp.starter_text(mac=False), cp.starter_text(mac=True)
     assert "name: My computer" in linux and "name: My computer" in mac
-    assert "systemctl" in linux and "systemctl" not in mac
-    assert "systemsetup" in mac and "systemsetup" not in linux
+    assert "journalctl" in linux and "journalctl" not in mac
+    assert "log stream" in mac and "log stream" not in linux
     assert cp.starter_text() == (mac if sys.platform == "darwin" else linux)
 
 
