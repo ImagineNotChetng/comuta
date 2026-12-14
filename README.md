@@ -60,7 +60,20 @@ comuta
 - Linux or macOS (see [Platform support](#platform-support)).
 - Python 3.10 or newer.
 
-### With the install script (recommended)
+Pick one of these:
+
+| Method | Command | App menu entry | Starter workspace | Uninstall |
+|---|---|---|---|---|
+| [Install script](#with-the-install-script) | `scripts/install.sh` | ✅ (Linux) | ✅ | `scripts/uninstall.sh` |
+| [pipx or uv](#from-pypi-with-pipx-or-uv) | `pipx install comuta` | ❌ | ❌ | `pipx uninstall comuta` |
+| [pip](#with-pip) | `pip install comuta` in a virtual environment | ❌ | ❌ | `pip uninstall comuta` |
+
+All three give you the same `comuta` command. Only the install script also
+adds a menu entry and a starter workspace. Without them, create your first
+workspace in the **New** tab of the workspace picker, or copy one of the
+[examples](examples/).
+
+### With the install script
 
 ```bash
 git clone https://github.com/musaburak/comuta.git
@@ -70,9 +83,9 @@ git clone https://github.com/musaburak/comuta.git
 cd comuta && scripts/install.sh
 ```
 
-The script needs no root. It creates:
+The script needs no root. It creates these files; pipx, uv and pip create none of them:
 
-| Path | What it is |
+| Created by `scripts/install.sh` | What it is |
 |---|---|
 | `~/.local/share/comuta/venv` | A private Python environment with comuta and its dependencies |
 | `~/.local/share/comuta/uninstall.sh` | A copy of the uninstaller |
@@ -109,19 +122,32 @@ uv tool install comuta
 Both install comuta into its own environment and put the `comuta` command on
 your `PATH`. Upgrade with `pipx upgrade comuta` or `uv tool upgrade comuta`.
 
-A plain `pip install comuta` works inside a virtual environment. On most current
-distributions, installing into the system Python with pip is blocked
-("externally-managed-environment"); use pipx or uv instead.
-
-These install only the `comuta` command, without a menu entry. To get a first
-workspace, start `comuta` and create one in the **New** tab of the picker, or
-copy one of the [examples](examples/).
-
 To try the development version from the `main` branch:
 
 ```bash
 pipx install git+https://github.com/musaburak/comuta.git
 ```
+
+### With pip
+
+pip installs comuta into whichever Python environment it belongs to. Use a
+virtual environment, for example one that only holds comuta:
+
+```bash
+python3 -m venv ~/.venvs/comuta && ~/.venvs/comuta/bin/pip install comuta
+```
+
+```bash
+~/.venvs/comuta/bin/comuta
+```
+
+On Debian and Ubuntu, `python3 -m venv` needs the `python3-venv` package.
+Add `~/.venvs/comuta/bin` to your `PATH`, or link the command into it, to start
+it as plain `comuta`. Upgrade with `~/.venvs/comuta/bin/pip install -U comuta`.
+
+On most current distributions, `pip install` into the system Python is blocked
+with "externally-managed-environment". That is on purpose: use a virtual
+environment, or pipx or uv, which create one for you.
 
 ## Uninstall
 
@@ -149,6 +175,7 @@ This also deletes `~/.config/comuta` (the starter workspace, your recent workspa
 Workspace files you keep in your own folders, such as a project's `comuta.yaml`, are never touched.
 
 If you installed with pipx or uv, uninstall with `pipx uninstall comuta` or `uv tool uninstall comuta`.
+If you installed with pip, run `pip uninstall comuta` with the same pip, or delete the virtual environment.
 Then delete the settings yourself if you want them gone:
 
 ```bash
