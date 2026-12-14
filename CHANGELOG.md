@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-14
+
 ### Added
 - `comuta setup` creates the starter workspace and the app menu entry. It works the same however comuta was installed and never overwrites existing files.
 - A macOS starter workspace with macOS tools and Homebrew. `comuta setup` picks the starter for the system it runs on.
@@ -48,5 +50,6 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Linux support. Experimental macOS support (BSD `script`, Terminal.app).
 - Released under the MIT License.
 
-[Unreleased]: https://github.com/musaburak/comuta/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/musaburak/comuta/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/musaburak/comuta/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/musaburak/comuta/releases/tag/v0.1.0
