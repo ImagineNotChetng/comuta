@@ -48,13 +48,13 @@ jobs:
           export HOME="$RUNNER_TEMP/home" PATH="$RUNNER_TEMP/home/.local/bin:$PATH"
           mkdir -p "$HOME"
           scripts/install.sh
-          cmdpanel --version
-          cmdpanel --check
+          comuta --version
+          comuta --check
           scripts/install.sh                       # upgrade keeps the workspace
-          test -f "$HOME/.config/cmdpanel/commands.yaml"
-          "$HOME/.local/share/cmdpanel/uninstall.sh" --yes
-          test ! -e "$HOME/.local/bin/cmdpanel"
-          test -d "$HOME/.config/cmdpanel"         # settings are kept
+          test -f "$HOME/.config/comuta/commands.yaml"
+          "$HOME/.local/share/comuta/uninstall.sh" --yes
+          test ! -e "$HOME/.local/bin/comuta"
+          test -d "$HOME/.config/comuta"         # settings are kept
           scripts/install.sh --no-desktop
           scripts/uninstall.sh --purge --yes
-          test ! -e "$HOME/.config/cmdpanel" && test ! -e "$HOME/.local/share/cmdpanel"
+          test ! -e "$HOME/.config/comuta" && test ! -e "$HOME/.local/share/comuta"

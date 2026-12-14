@@ -1,6 +1,6 @@
 # Keyboard and mouse
 
-Everything in cmdpanel works with the mouse and with the keyboard. The footer
+Everything in comuta works with the mouse and with the keyboard. The footer
 always shows the keys that work in the panel you are in.
 
 ## Panels

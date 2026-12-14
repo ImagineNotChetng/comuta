@@ -1,43 +1,43 @@
 # Contributing
 
-Thanks for your interest in cmdpanel! Bug reports, ideas, example workspaces
+Thanks for your interest in comuta! Bug reports, ideas, example workspaces
 and pull requests are all welcome.
 
 ## Reporting bugs
 
 Open an issue and include:
 
-- the output of `cmdpanel --version` and `cmdpanel --check`;
+- the output of `comuta --version` and `comuta --check`;
 - your distribution, desktop and terminal emulator;
 - the workspace button that misbehaves, and what you expected to happen.
 
 ## Project layout
 
 ```
-src/cmdpanel/        the application (app.py) and package entry points
+src/comuta/        the application (app.py) and package entry points
 tests/               pytest test suite
 scripts/             install.sh, uninstall.sh and release.sh
 examples/            ready-to-use workspaces
 docs/                user documentation and screenshots
 .github/workflows/   CI (tests on Linux and macOS) and the release workflow
-pyproject.toml       packaging metadata (version comes from src/cmdpanel/app.py)
+pyproject.toml       packaging metadata (version comes from src/comuta/app.py)
 ```
 
 ## Development setup
 
-cmdpanel is a Python package in `src/cmdpanel/` (the app lives in `app.py`), built on
+comuta is a Python package in `src/comuta/` (the app lives in `app.py`), built on
 [Textual](https://textual.textualize.io/).
 
 ```bash
-git clone https://github.com/musaburak/cmdpanel.git
+git clone https://github.com/musaburak/comuta.git
 ```
 
 ```bash
-cd cmdpanel && uv venv && uv pip install -e ".[dev]"
+cd comuta && uv venv && uv pip install -e ".[dev]"
 ```
 
 ```bash
-.venv/bin/cmdpanel examples/starter.yaml
+.venv/bin/comuta examples/starter.yaml
 ```
 
 Without uv, use `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"` instead.
@@ -50,7 +50,7 @@ Without uv, use `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"` ins
 
 The tests drive the real app with Textual's test pilot and run real commands, so
 they take about a minute. They use temporary folders and never touch your own
-`~/.config/cmdpanel`. `tests/test_pty.py` starts cmdpanel in a pseudo terminal
+`~/.config/comuta`. `tests/test_pty.py` starts comuta in a pseudo terminal
 and needs the `script` command. GitHub Actions runs the same tests on every push
 and pull request, on Ubuntu with Python 3.10 to 3.14 and on macOS.
 
@@ -61,7 +61,7 @@ uv pip install textual-dev
 ```
 
 ```bash
-.venv/bin/textual run --dev src/cmdpanel/app.py
+.venv/bin/textual run --dev src/comuta/app.py
 ```
 
 ## Guidelines
@@ -72,7 +72,7 @@ uv pip install textual-dev
 - **Tests:** add or update a test in `tests/` for every fix and feature.
 - **Changelog:** add a line under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for every user-visible change.
 - **Documentation:** when you add or change a workspace option, update [docs/configuration.md](docs/configuration.md).
-- **Examples:** new example workspaces must use commands that exist on most distributions, or say clearly what they need. Run `cmdpanel --check` on them.
+- **Examples:** new example workspaces must use commands that exist on most distributions, or say clearly what they need. Run `comuta --check` on them.
 
 ## Pull requests
 

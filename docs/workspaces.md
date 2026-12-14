@@ -1,17 +1,17 @@
 # Workspaces
 
 A workspace is one YAML file of commands. Keep as many as you like: one for
-your computer, one per project, one per server. Put a `cmdpanel.yaml` in a
+your computer, one per project, one per server. Put a `comuta.yaml` in a
 project's root and its commands run in that project's folder.
 
 ## Opening a workspace
 
 ```bash
-cmdpanel                         # the workspace picker opens
-cmdpanel ~/projects/app/cmdpanel.yaml
+comuta                         # the workspace picker opens
+comuta ~/projects/app/comuta.yaml
 ```
 
-Inside cmdpanel, press `w` to open the picker again.
+Inside comuta, press `w` to open the picker again.
 
 ## The workspace picker
 
@@ -24,11 +24,11 @@ Inside cmdpanel, press `w` to open the picker again.
 | **Browse** | `Ctrl+B` | A folder tree you walk through yourself. Details below. |
 | **New** | `Ctrl+N` | Creates a workspace file from a small template in the folder you choose, then opens it. |
 
-In every tab, `↑` `↓` move through the list, `Enter` opens the selected workspace, and `Esc` closes the picker. On startup, `Esc` quits cmdpanel.
+In every tab, `↑` `↓` move through the list, `Enter` opens the selected workspace, and `Esc` closes the picker. On startup, `Esc` quits comuta.
 
 ### Search
 
-The search starts in the folder you launched cmdpanel from. To search
+The search starts in the folder you launched comuta from. To search
 somewhere else, edit the folder at the top and press Enter.
 
 - Only YAML files with a top-level `groups:` key are listed, so other YAML files do not show up.
@@ -55,7 +55,7 @@ You can also type a folder into the path box and press Enter to jump there.
 When a workspace is already open, choosing another one asks where to open it:
 
 - **This window:** replaces the current workspace.
-- **New window:** starts cmdpanel with the new workspace in a new terminal window. The current window and everything running in it stay as they are.
+- **New window:** starts comuta with the new workspace in a new terminal window. The current window and everything running in it stay as they are.
 
 Each window shows only its own workspace's jobs. If background jobs are still
 running when you choose **This window**, you get one more choice:
@@ -71,7 +71,7 @@ Quitting with `q` while jobs are running works the same way: **Go back** or
 
 `status:` commands run automatically every few seconds. A workspace file you
 did not write, such as one in a cloned repository, could run anything that way.
-So the first time you open a workspace, cmdpanel asks whether you trust it:
+So the first time you open a workspace, comuta asks whether you trust it:
 
 - **Trust:** everything works normally.
 - **Restricted mode:**
@@ -82,7 +82,7 @@ So the first time you open a workspace, cmdpanel asks whether you trust it:
   Press `t` to trust the workspace later.
 
 Workspaces you create in the **New** tab are trusted automatically. Your
-decision is remembered per file in `~/.config/cmdpanel/workspaces.yaml`.
+decision is remembered per file in `~/.config/comuta/workspaces.yaml`.
 
 To be asked again, remove the workspace from the Recent list with `Ctrl+D`.
 You can also delete its entry from that file.
@@ -93,7 +93,7 @@ Commands run in the workspace file's folder. A button's `cwd` is resolved
 relative to that folder:
 
 ```yaml
-# ~/projects/app/cmdpanel.yaml
+# ~/projects/app/comuta.yaml
 groups:
   - name: Build
     buttons:

@@ -1,6 +1,6 @@
 # Configuration reference
 
-A cmdpanel **workspace** is a YAML file. It can live in any folder and have any
+A comuta **workspace** is a YAML file. It can live in any folder and have any
 name ending in `.yaml` or `.yml`. Every file with a top-level `groups:` key is
 recognized as a workspace.
 
@@ -19,19 +19,19 @@ groups:
 ```
 
 Changes are picked up as soon as you save the file. If the new version has an
-error, cmdpanel shows it and keeps the last working version.
+error, comuta shows it and keeps the last working version.
 
 Validate a file from the command line:
 
 ```bash
-cmdpanel --check path/to/workspace.yaml
+comuta --check path/to/workspace.yaml
 ```
 
 ## Top level
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `name` | string | folder name for `cmdpanel.yaml` / `commands.yaml`, otherwise the file name | Shown in the title bar and the workspace picker. |
+| `name` | string | folder name for `comuta.yaml` / `commands.yaml`, otherwise the file name | Shown in the title bar and the workspace picker. |
 | `settings` | mapping | | See [Settings](#settings). |
 | `groups` | list | **required** | Groups of buttons, shown in this order. |
 
@@ -88,16 +88,16 @@ Every button needs a `name` and **exactly one** of `cmd`, `steps` or `parallel`.
 
 ## Run modes
 
-| `mode` | Input | Output | Runs after cmdpanel exits | Typical use |
+| `mode` | Input | Output | Runs after comuta exits | Typical use |
 |---|---|---|---|---|
 | `terminal` | ✅ full terminal | recorded, shown when you return | no | `sudo`, prompts, `htop`, editors, `ssh` |
 | `background` | ❌ | streams into the Output pane | no (you are asked when quitting) | builds, checks, `docker compose up`, `ping` |
-| `detach` | ❌ | appended to `~/.cache/cmdpanel/detached.log` | ✅ | GUI apps |
+| `detach` | ❌ | appended to `~/.cache/comuta/detached.log` | ✅ | GUI apps |
 | `window` | ✅ in the new window | in the new window | ✅ | following logs, a second interactive session |
 
 ### terminal
 
-cmdpanel hands the whole terminal to the command and comes back when it
+comuta hands the whole terminal to the command and comes back when it
 finishes. Press Enter to return. Everything you would do in a normal terminal
 works: password prompts, `Ctrl+C`, full-screen programs.
 
@@ -119,7 +119,7 @@ A command that waits for input fails here. Use `terminal` mode for those.
 
 ### detach
 
-The process starts in its own session and keeps running when cmdpanel exits.
+The process starts in its own session and keeps running when comuta exits.
 This is the mode for GUI apps. The Jobs list shows it as 🚀 launched.
 
 ### window
@@ -150,16 +150,16 @@ settings:
 
 ## Environment
 
-- Commands run as your user, with the environment cmdpanel was started with.
+- Commands run as your user, with the environment comuta was started with.
 - `terminal` and `window` commands run in an interactive shell, so your aliases are available.
 - `background` and `detach` commands run in a non-interactive shell (`$SHELL -c`). Aliases are not available there; use full commands or scripts.
 
-## Files cmdpanel uses
+## Files comuta uses
 
 | Path | Content |
 |---|---|
-| `~/.config/cmdpanel/commands.yaml` | Starter workspace created by `scripts/install.sh` |
-| `~/.config/cmdpanel/workspaces.yaml` | Recent workspaces and trust decisions. cmdpanel manages this file. |
-| `~/.cache/cmdpanel/` | `detached.log` and temporary files |
+| `~/.config/comuta/commands.yaml` | Starter workspace created by `scripts/install.sh` |
+| `~/.config/comuta/workspaces.yaml` | Recent workspaces and trust decisions. comuta manages this file. |
+| `~/.cache/comuta/` | `detached.log` and temporary files |
 
 `$XDG_CONFIG_HOME` and `$XDG_CACHE_HOME` are respected.

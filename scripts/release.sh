@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prepare a cmdpanel release: set the version, date the changelog, commit and tag.
+# Prepare a comuta release: set the version, date the changelog, commit and tag.
 # Nothing is pushed. Pushing the tag starts the release workflow on GitHub.
 #
 #   scripts/release.sh 0.2.0          prepare v0.2.0
@@ -9,8 +9,8 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP="src/cmdpanel/app.py"
-REPO_URL="https://github.com/musaburak/cmdpanel"
+APP="src/comuta/app.py"
+REPO_URL="https://github.com/musaburak/comuta"
 
 die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 say() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
@@ -53,7 +53,7 @@ for i, v in enumerate(versions):
     links.append(f"[{v}]: {url}/compare/v{older[0]}...v{v}" if older else f"[{v}]: {url}/releases/tag/v{v}")
 log += "\n".join(links) + "\n"
 
-app_file = "src/cmdpanel/app.py"
+app_file = "src/comuta/app.py"
 app, n = re.subn(r'^__version__ = ".*"$', f'__version__ = "{version}"', open(app_file).read(), count=1, flags=re.M)
 if n != 1:
     sys.exit("error: __version__ not found in " + app_file)
@@ -64,7 +64,7 @@ PY
 
 git add "$APP" CHANGELOG.md
 git commit -q -m "Release v$VERSION"
-git tag -a "v$VERSION" -m "cmdpanel v$VERSION"
+git tag -a "v$VERSION" -m "comuta v$VERSION"
 say "Created commit and tag v$VERSION:"
 git --no-pager log -1 --stat --format='  %h %s'
 cat <<MSG

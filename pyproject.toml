@@ -3,7 +3,7 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "cmdpanel"
+name = "comuta"
 dynamic = ["version"]
 description = "A mouse-friendly command launcher that lives in your terminal"
 readme = "README.md"
@@ -28,19 +28,19 @@ classifiers = [
 dev = ["pytest>=7"]
 
 [project.urls]
-Homepage = "https://github.com/musaburak/cmdpanel"
-Documentation = "https://github.com/musaburak/cmdpanel/tree/main/docs"
-Issues = "https://github.com/musaburak/cmdpanel/issues"
-Changelog = "https://github.com/musaburak/cmdpanel/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/musaburak/comuta"
+Documentation = "https://github.com/musaburak/comuta/tree/main/docs"
+Issues = "https://github.com/musaburak/comuta/issues"
+Changelog = "https://github.com/musaburak/comuta/blob/main/CHANGELOG.md"
 
 [project.scripts]
-cmdpanel = "cmdpanel:main"
+comuta = "comuta:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.dynamic]
-version = { attr = "cmdpanel.app.__version__" }
+version = { attr = "comuta.app.__version__" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

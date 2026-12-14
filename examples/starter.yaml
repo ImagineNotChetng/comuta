@@ -1,7 +1,7 @@
-# cmdpanel starter workspace
+# comuta starter workspace
 #
-# scripts/install.sh copies this file to ~/.config/cmdpanel/commands.yaml. Edit it
-# freely (press `e` inside cmdpanel); changes are picked up when you save.
+# scripts/install.sh copies this file to ~/.config/comuta/commands.yaml. Edit it
+# freely (press `e` inside comuta); changes are picked up when you save.
 # Every option is described in docs/configuration.md.
 #
 # The commands work on most Linux distributions (Debian/Ubuntu, Fedora, Arch,
@@ -25,7 +25,7 @@ groups:
         cmd: du -h --max-depth=1 ~ 2>/dev/null | sort -h | tail -n 15
         mode: background
       - name: Process monitor
-        # htop if installed, top otherwise. Quit it with q to return to cmdpanel.
+        # htop if installed, top otherwise. Quit it with q to return to comuta.
         cmd: if command -v htop >/dev/null; then htop; else top; fi
       - name: Follow system log
         cmd: journalctl -f
@@ -55,7 +55,7 @@ groups:
 
   - name: Apps
     buttons:
-      # GUI apps use mode: detach - they keep running after cmdpanel exits.
+      # GUI apps use mode: detach - they keep running after comuta exits.
       - name: Files
         cmd: xdg-open ~
         mode: detach

@@ -1,17 +1,17 @@
-# cmdpanel
+# comuta
 
-[![CI](https://github.com/musaburak/cmdpanel/actions/workflows/ci.yml/badge.svg)](https://github.com/musaburak/cmdpanel/actions/workflows/ci.yml)
-[![Latest release](https://img.shields.io/github/v/release/musaburak/cmdpanel?sort=semver)](https://github.com/musaburak/cmdpanel/releases)
+[![CI](https://github.com/musaburak/comuta/actions/workflows/ci.yml/badge.svg)](https://github.com/musaburak/comuta/actions/workflows/ci.yml)
+[![Latest release](https://img.shields.io/github/v/release/musaburak/comuta?sort=semver)](https://github.com/musaburak/comuta/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **Your everyday terminal commands, one click away.**
 
-cmdpanel is a mouse-friendly command launcher that runs inside your terminal.
+comuta is a mouse-friendly command launcher that runs inside your terminal.
 You list the commands you use all the time (starting a service, following a log,
-updating the system, opening your editor) in a small YAML file. cmdpanel turns
+updating the system, opening your editor) in a small YAML file. comuta turns
 them into a panel of buttons: click one and it runs.
 
-![cmdpanel showing a workspace with commands, a jobs list and command output](docs/images/main.svg)
+![comuta showing a workspace with commands, a jobs list and command output](docs/images/main.svg)
 
 Commands run as you, in your shell, with your environment and aliases, exactly
 as if you had typed them. `sudo` password prompts, `[y/N]` questions, `Ctrl+C`
@@ -36,15 +36,15 @@ and full-screen programs like `htop` all work.
 ## Quick start
 
 ```bash
-git clone https://github.com/musaburak/cmdpanel.git
+git clone https://github.com/musaburak/comuta.git
 ```
 
 ```bash
-cd cmdpanel && scripts/install.sh
+cd comuta && scripts/install.sh
 ```
 
 ```bash
-cmdpanel
+comuta
 ```
 
 1. The workspace picker opens. Choose **My computer**, the starter workspace that `scripts/install.sh` created.
@@ -62,25 +62,25 @@ cmdpanel
 ### With the install script (recommended)
 
 ```bash
-git clone https://github.com/musaburak/cmdpanel.git
+git clone https://github.com/musaburak/comuta.git
 ```
 
 ```bash
-cd cmdpanel && scripts/install.sh
+cd comuta && scripts/install.sh
 ```
 
 The script needs no root. It creates:
 
 | Path | What it is |
 |---|---|
-| `~/.local/share/cmdpanel/venv` | A private Python environment with cmdpanel and its dependencies |
-| `~/.local/share/cmdpanel/uninstall.sh` | A copy of the uninstaller |
-| `~/.local/bin/cmdpanel` | The `cmdpanel` command |
-| `~/.local/share/applications/cmdpanel.desktop` | An app menu entry (Linux; skip it with `--no-desktop`) |
-| `~/.config/cmdpanel/commands.yaml` | The starter workspace, only if the file does not exist yet |
+| `~/.local/share/comuta/venv` | A private Python environment with comuta and its dependencies |
+| `~/.local/share/comuta/uninstall.sh` | A copy of the uninstaller |
+| `~/.local/bin/comuta` | The `comuta` command |
+| `~/.local/share/applications/comuta.desktop` | An app menu entry (Linux; skip it with `--no-desktop`) |
+| `~/.config/comuta/commands.yaml` | The starter workspace, only if the file does not exist yet |
 
 This installs the latest development version from the `main` branch. To install
-a [release](https://github.com/musaburak/cmdpanel/releases) instead, check out its
+a [release](https://github.com/musaburak/comuta/releases) instead, check out its
 tag before running the script, for example `git checkout v0.1.0`.
 
 The script uses [uv](https://docs.astral.sh/uv/) when it is installed and falls back to `python3 -m venv` otherwise.
@@ -98,15 +98,15 @@ git pull && scripts/install.sh
 If you already use one of these tools:
 
 ```bash
-uv tool install git+https://github.com/musaburak/cmdpanel.git
+uv tool install git+https://github.com/musaburak/comuta.git
 ```
 
 ```bash
-pipx install git+https://github.com/musaburak/cmdpanel.git
+pipx install git+https://github.com/musaburak/comuta.git
 ```
 
-To install a specific release, add its tag: `git+https://github.com/musaburak/cmdpanel.git@v0.1.0`.
-These install only the `cmdpanel` command. To get a first workspace, start `cmdpanel` and create one in the **New** tab of the picker, or copy one of the [examples](examples/).
+To install a specific release, add its tag: `git+https://github.com/musaburak/comuta.git@v0.1.0`.
+These install only the `comuta` command. To get a first workspace, start `comuta` and create one in the **New** tab of the picker, or copy one of the [examples](examples/).
 
 ## Uninstall
 
@@ -119,25 +119,25 @@ scripts/uninstall.sh
 If you already deleted the cloned folder, use the copy that the installer saved:
 
 ```bash
-~/.local/share/cmdpanel/uninstall.sh
+~/.local/share/comuta/uninstall.sh
 ```
 
-It removes the program, the `cmdpanel` command and the menu entry. Your workspaces and settings stay.
+It removes the program, the `comuta` command and the menu entry. Your workspaces and settings stay.
 
-To remove everything cmdpanel created, add `--purge`:
+To remove everything comuta created, add `--purge`:
 
 ```bash
 scripts/uninstall.sh --purge
 ```
 
-This also deletes `~/.config/cmdpanel` (the starter workspace, your recent workspaces and trust decisions) and `~/.cache/cmdpanel` (logs).
-Workspace files you keep in your own folders, such as a project's `cmdpanel.yaml`, are never touched.
+This also deletes `~/.config/comuta` (the starter workspace, your recent workspaces and trust decisions) and `~/.cache/comuta` (logs).
+Workspace files you keep in your own folders, such as a project's `comuta.yaml`, are never touched.
 
-If you installed with uv or pipx, uninstall with `uv tool uninstall cmdpanel` or `pipx uninstall cmdpanel`.
+If you installed with uv or pipx, uninstall with `uv tool uninstall comuta` or `pipx uninstall comuta`.
 Then delete the settings yourself if you want them gone:
 
 ```bash
-rm -rf ~/.config/cmdpanel ~/.cache/cmdpanel
+rm -rf ~/.config/comuta ~/.cache/comuta
 ```
 
 ## Your first workspace
@@ -170,22 +170,22 @@ groups:
           - sudo apt upgrade
 
       - name: Start my day
-        mode: detach                             # GUI apps, keep running after cmdpanel exits
+        mode: detach                             # GUI apps, keep running after comuta exits
         parallel:                                # all at once
           - firefox
           - code ~/projects
 ```
 
 Commands run in the workspace file's folder. A project workspace saved as
-`~/projects/app/cmdpanel.yaml` therefore runs `npm test` in `~/projects/app`.
+`~/projects/app/comuta.yaml` therefore runs `npm test` in `~/projects/app`.
 
 ### Run modes
 
 | `mode` | What happens | Good for |
 |---|---|---|
-| `terminal` (default) | cmdpanel steps aside and the command gets the whole terminal. Its output is recorded and shown when you return. | `sudo`, prompts, `htop`, editors |
+| `terminal` (default) | comuta steps aside and the command gets the whole terminal. Its output is recorded and shown when you return. | `sudo`, prompts, `htop`, editors |
 | `background` | Runs without input. Output streams into the Output pane. Several can run at once, and `k` stops one. | status checks, builds, `docker compose up` |
-| `detach` | Starts and lets go. The process keeps running after cmdpanel exits. | GUI apps |
+| `detach` | Starts and lets go. The process keeps running after comuta exits. | GUI apps |
 | `window` | Opens in a new terminal window. | log following, a second interactive session |
 
 The full reference covers every button and setting: [docs/configuration.md](docs/configuration.md).
@@ -204,21 +204,21 @@ Ready-to-use workspaces are in [examples/](examples/):
 Open one directly:
 
 ```bash
-cmdpanel examples/system-admin.yaml
+comuta examples/system-admin.yaml
 ```
 
 ## Workspaces
 
 ![The workspace picker with recent workspaces](docs/images/picker.svg)
 
-Start `cmdpanel` without a file, or press `w` inside it, to open the workspace picker. It has four tabs:
+Start `comuta` without a file, or press `w` inside it, to open the workspace picker. It has four tabs:
 
 - **Recent:** workspaces you opened before.
 - **Search:** finds workspace files in a folder and its subfolders.
 - **Browse:** a folder tree you walk through yourself.
 - **New:** creates a workspace from a template.
 
-When you switch workspaces, cmdpanel asks whether to open the new one in this window or in a new one. Running jobs are never stopped without asking.
+When you switch workspaces, comuta asks whether to open the new one in this window or in a new one. Running jobs are never stopped without asking.
 
 The details, including trust and restricted mode, are in [docs/workspaces.md](docs/workspaces.md).
 
@@ -246,10 +246,10 @@ All keys are listed in [docs/keys.md](docs/keys.md).
 | Windows | Use it inside [WSL](https://learn.microsoft.com/windows/wsl/). Native Windows is not supported. |
 | Remote servers over SSH | Works. `terminal` and `background` modes are the useful ones there. |
 
-Check what cmdpanel detected on your system:
+Check what comuta detected on your system:
 
 ```bash
-cmdpanel --check
+comuta --check
 ```
 
 It prints your shell, whether terminal output can be recorded, and which terminal opens new windows.
@@ -274,4 +274,4 @@ Bug reports, ideas and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBU
 
 ## License
 
-cmdpanel is released under the [MIT License](LICENSE). Copyright (c) 2026 Musa Burak Erdihan.
+comuta is released under the [MIT License](LICENSE). Copyright (c) 2026 Musa Burak Erdihan.

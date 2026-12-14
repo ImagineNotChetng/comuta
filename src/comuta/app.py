@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Musa Burak Erdihan
-"""cmdpanel - a mouse-friendly command launcher that lives in your terminal.
+"""comuta - a mouse-friendly command launcher that lives in your terminal.
 
-A workspace is a YAML file with commands, in any folder. Start cmdpanel with a
+A workspace is a YAML file with commands, in any folder. Start comuta with a
 workspace file, or without one to pick from recent workspaces, search a folder
 for them, or create a new one. Every command runs as you, with your shell and
 environment, exactly as if you had typed it yourself.
@@ -12,7 +12,7 @@ Run modes:
   terminal    the UI steps aside, the command gets the full terminal (input,
               sudo password, Ctrl+C, TUIs). Output is recorded and shown later.
   background  runs without a terminal; output streams into the output pane.
-  detach      fire and forget (GUI apps); survives cmdpanel exiting.
+  detach      fire and forget (GUI apps); survives comuta exiting.
   window      opens in a new terminal window.
 """
 from __future__ import annotations
@@ -53,10 +53,11 @@ from textual.worker import get_current_worker
 
 CONFIG_HOME = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 CACHE_HOME = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
-DEFAULT_CONFIG = CONFIG_HOME / "cmdpanel" / "commands.yaml"
-REGISTRY_FILE = CONFIG_HOME / "cmdpanel" / "workspaces.yaml"
-LOG_DIR = CACHE_HOME / "cmdpanel"
-LAUNCH_DIR = Path.cwd()  # where cmdpanel was started: default for Search and New
+DEFAULT_CONFIG = CONFIG_HOME / "comuta" / "commands.yaml"
+REGISTRY_FILE = CONFIG_HOME / "comuta" / "workspaces.yaml"
+LOG_DIR = CACHE_HOME / "comuta"
+LAUNCH_DIR = Path.cwd()  # where comuta was started: default for Search and New
+LEGACY_CONFIG_DIR = CONFIG_HOME / "cmdpanel"  # comuta was called cmdpanel before 0.1.0
 
 MODES = ("terminal", "background", "detach", "window")
 MODE_TAGS = {"terminal": ">_", "background": "bg", "detach": "↗", "window": "⧉"}
@@ -75,8 +76,8 @@ SEARCH_MAX_SECONDS = 20
 PROBE_MAX_BYTES = 256_000
 
 NEW_WORKSPACE_TEMPLATE = """\
-# cmdpanel workspace. All options are described in docs/configuration.md
-# in the cmdpanel repository. Commands run in this file's folder unless a
+# comuta workspace. All options are described in docs/configuration.md
+# in the comuta repository. Commands run in this file's folder unless a
 # button sets `cwd`.
 name: {name}
 
@@ -163,10 +164,10 @@ class Config:
 
 
 def workspace_name(path: Path, declared: str | None = None) -> str:
-    """`name:` from the file, else the folder name for cmdpanel.yaml/commands.yaml, else the file name."""
+    """`name:` from the file, else the folder name for comuta.yaml/commands.yaml, else the file name."""
     if declared:
         return declared
-    if path.name in ("cmdpanel.yaml", "cmdpanel.yml", "commands.yaml", "commands.yml"):
+    if path.name in ("comuta.yaml", "comuta.yml", "cmdpanel.yaml", "cmdpanel.yml", "commands.yaml", "commands.yml"):
         return path.parent.name or str(path.parent)
     return path.stem
 
@@ -225,7 +226,7 @@ def load_config(path: Path) -> Config:
 
 
 def probe_workspace(path: Path) -> str | None:
-    """Cheap check used by Search and Recent: the workspace name if `path` looks like a cmdpanel file."""
+    """Cheap check used by Search and Recent: the workspace name if `path` looks like a comuta file."""
     try:
         if path.stat().st_size > PROBE_MAX_BYTES:
             return None
@@ -253,9 +254,9 @@ class WorkspaceEntry:
 
 
 class Registry:
-    """Known workspaces (recents + trust), stored in ~/.config/cmdpanel/workspaces.yaml.
+    """Known workspaces (recents + trust), stored in ~/.config/comuta/workspaces.yaml.
 
-    Every change re-reads the file first, so several cmdpanel windows can share it.
+    Every change re-reads the file first, so several comuta windows can share it.
     """
 
     def __init__(self, file: Path = REGISTRY_FILE) -> None:
@@ -281,7 +282,7 @@ class Registry:
         ordered = sorted(entries.items(), key=lambda kv: -kv[1]["last_used"])
         data = {"workspaces": [{"path": p, "trusted": v["trusted"], "last_used": round(v["last_used"])} for p, v in ordered]}
         tmp = self.file.with_name(self.file.name + ".tmp")
-        tmp.write_text("# Known cmdpanel workspaces - managed by cmdpanel.\n" + yaml.safe_dump(data, sort_keys=False))
+        tmp.write_text("# Known comuta workspaces - managed by comuta.\n" + yaml.safe_dump(data, sort_keys=False))
         tmp.replace(self.file)
 
     def _update(self, path: Path, **changes) -> None:
@@ -748,7 +749,7 @@ class PickerScreen(ModalScreen[Optional[PickResult]]):
                     yield Label("Folder")
                     yield Input(value=tilde(self.start_dir), id="new-folder")
                     yield Label("File name")
-                    yield Input(value="cmdpanel.yaml", id="new-file")
+                    yield Input(value="comuta.yaml", id="new-file")
                     with Horizontal(classes="buttons"):
                         yield Button("Create workspace", variant="primary", id="create")
                     yield Label("", id="new-status")
@@ -977,7 +978,7 @@ class PickerScreen(ModalScreen[Optional[PickResult]]):
             self.dismiss(PickResult(path))
         else:
             self.query_one("#browse-status", Label).update(
-                Text(f"{path.name} is not a cmdpanel workspace (no top-level groups:)", style="red")
+                Text(f"{path.name} is not a comuta workspace (no top-level groups:)", style="red")
             )
 
     # ---------------------------------------------------------------- open / new
@@ -1006,7 +1007,7 @@ class PickerScreen(ModalScreen[Optional[PickResult]]):
         if not folder.is_absolute():
             folder = self.start_dir / folder
         folder = folder.resolve()
-        filename = self.query_one("#new-file", Input).value.strip() or "cmdpanel.yaml"
+        filename = self.query_one("#new-file", Input).value.strip() or "comuta.yaml"
         if not filename.endswith((".yaml", ".yml")):
             filename += ".yaml"
         path = folder / filename
@@ -1025,8 +1026,8 @@ class PickerScreen(ModalScreen[Optional[PickResult]]):
 # --------------------------------------------------------------------------- app
 
 
-class CmdPanel(App):
-    TITLE = "cmdpanel"
+class Comuta(App):
+    TITLE = "comuta"
     CSS = """
     #left { width: 40; max-width: 60%; border-right: solid $primary-darken-2; }
     #right { width: 1fr; }
@@ -1200,7 +1201,7 @@ class CmdPanel(App):
         self.notify(f'Workspace "{config.name}"' + (" (restricted mode)" if self.restricted else ""))
 
     def open_in_new_window(self, path: Path, name: str) -> None:
-        payload = [sys.executable, "-m", "cmdpanel", str(path)]
+        payload = [sys.executable, "-m", "comuta", str(path)]
         scratch = LOG_DIR / f"workspace-{int(time.time() * 1000)}.command"
         try:
             argv = new_window_argv(self.config.terminal if self.config else None, payload, str(path.parent), scratch)
@@ -1217,7 +1218,7 @@ class CmdPanel(App):
     def update_header(self) -> None:
         if not self.config or not self.config_path:
             return
-        self.title = f"cmdpanel · {self.config.name}"
+        self.title = f"comuta · {self.config.name}"
         self.sub_title = tilde(self.config_path) + ("  ·  RESTRICTED (t to trust)" if self.restricted else "")
 
     async def action_workspaces(self) -> None:
@@ -1455,7 +1456,7 @@ class CmdPanel(App):
                 finally:
                     signal.signal(signal.SIGINT, old)
                 color = "32" if rc == 0 else "31"
-                print(f"\n\x1b[1;{color}m■ exit {rc}\x1b[0m  - press Enter to return to cmdpanel", end="", flush=True)
+                print(f"\n\x1b[1;{color}m■ exit {rc}\x1b[0m  - press Enter to return to comuta", end="", flush=True)
                 try:
                     input()
                 except (EOFError, KeyboardInterrupt):
@@ -1674,6 +1675,23 @@ class CmdPanel(App):
 # --------------------------------------------------------------------------- main
 
 
+def migrate_legacy_config(old: Path = LEGACY_CONFIG_DIR, new: Path = REGISTRY_FILE.parent) -> bool:
+    """Move settings from the pre-release name (~/.config/cmdpanel) to ~/.config/comuta, once.
+
+    Workspaces registered inside the old folder are re-pointed to the new one.
+    """
+    if not old.is_dir() or new.exists():
+        return False
+    old_prefix = str(old.resolve()) + os.sep  # the registry stores resolved paths
+    new_prefix = str(new.parent.resolve() / new.name) + os.sep
+    shutil.move(str(old), str(new))
+    registry_file = new / REGISTRY_FILE.name
+    if registry_file.is_file():
+        registry_file.write_text(registry_file.read_text().replace(old_prefix, new_prefix))
+    print(f"comuta: moved your settings from {tilde(old)} to {tilde(new)}", file=sys.stderr)
+    return True
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Mouse-friendly command launcher for the terminal.",
@@ -1681,10 +1699,11 @@ def main() -> None:
     )
     parser.add_argument("workspace", nargs="?", type=Path, help="workspace YAML file to open")
     parser.add_argument("-c", "--config", type=Path, help=argparse.SUPPRESS)  # old name of the argument
-    parser.add_argument("--check", action="store_true", help="validate a workspace file and show what cmdpanel will use")
-    parser.add_argument("--version", action="version", version=f"cmdpanel {__version__}")
+    parser.add_argument("--check", action="store_true", help="validate a workspace file and show what comuta will use")
+    parser.add_argument("--version", action="version", version=f"comuta {__version__}")
     args = parser.parse_args()
 
+    migrate_legacy_config()
     registry = Registry()
     if not registry.exists() and DEFAULT_CONFIG.is_file():
         # First run with workspaces: keep the config created by install.sh as a trusted recent workspace.
@@ -1695,7 +1714,7 @@ def main() -> None:
     if workspace is not None:
         workspace = workspace.expanduser().resolve()
         if not workspace.is_file():
-            sys.exit(f"cmdpanel: {tilde(workspace)} not found (run cmdpanel without arguments to create one)")
+            sys.exit(f"comuta: {tilde(workspace)} not found (run comuta without arguments to create one)")
 
     if args.check:
         path = workspace or DEFAULT_CONFIG
@@ -1714,7 +1733,7 @@ def main() -> None:
         print(f"window terminal:   {terminal}{'' if config.terminal else '  (auto-detected)'}")
         return
 
-    CmdPanel(registry, workspace).run()
+    Comuta(registry, workspace).run()
 
 
 if __name__ == "__main__":

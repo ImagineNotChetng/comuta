@@ -1,7 +1,7 @@
 """Shared fixtures.
 
 Every test runs with its own config and cache folders, so the tests never touch
-your real ~/.config/cmdpanel. The environment is set before cmdpanel is imported
+your real ~/.config/comuta. The environment is set before comuta is imported
 because the module computes its default paths at import time.
 """
 from __future__ import annotations
@@ -12,14 +12,14 @@ import tempfile
 import textwrap
 from pathlib import Path
 
-_SESSION_HOME = Path(tempfile.mkdtemp(prefix="cmdpanel-tests-"))
+_SESSION_HOME = Path(tempfile.mkdtemp(prefix="comuta-tests-"))
 os.environ["XDG_CONFIG_HOME"] = str(_SESSION_HOME / "config")
 os.environ["XDG_CACHE_HOME"] = str(_SESSION_HOME / "cache")
 os.environ["SHELL"] = "/bin/bash"
 
 import pytest  # noqa: E402
 
-import cmdpanel.app as cp  # noqa: E402
+import comuta.app as cp  # noqa: E402
 
 STUB_TERMINAL = """#!/bin/sh
 # Fake terminal emulator: record argv, then run the command without a tty
@@ -52,7 +52,7 @@ def registry(tmp_path):
 def workspace(tmp_path, registry):
     """Write a workspace file and trust it: workspace(yaml_text, name=...) -> Path."""
 
-    def make(text: str, name: str = "cmdpanel.yaml", trusted: bool | None = True) -> Path:
+    def make(text: str, name: str = "comuta.yaml", trusted: bool | None = True) -> Path:
         path = (tmp_path / name).resolve()
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(textwrap.dedent(text))
@@ -77,9 +77,9 @@ def wsroot(tmp_path, monkeypatch):
               - {name: Long, cmd: "sleep 30", mode: background}
         """
     files = {
-        "alpha/cmdpanel.yaml": alpha,
+        "alpha/comuta.yaml": alpha,
         ".hidden/secret.yaml": alpha,
-        "node_modules/pkg/cmdpanel.yaml": alpha,
+        "node_modules/pkg/comuta.yaml": alpha,
         "beta/deep/tools.yaml": """\
             groups:
               - name: B

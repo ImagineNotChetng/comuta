@@ -5,7 +5,7 @@ import os
 import sys
 from pathlib import Path
 
-import cmdpanel.app as cp
+import comuta.app as cp
 from conftest import run
 
 
@@ -19,14 +19,14 @@ def names(app) -> list[str]:
 
 def test_picker_switching_trust_and_new_window(wsroot, registry, stub_terminal, monkeypatch):
     monkeypatch.setenv("STUB_NORUN", "1")
-    alpha = (wsroot / "alpha/cmdpanel.yaml").resolve()
+    alpha = (wsroot / "alpha/comuta.yaml").resolve()
     beta = (wsroot / "beta/deep/tools.yaml").resolve()
-    gamma = (wsroot / "gamma/cmdpanel.yaml").resolve()
+    gamma = (wsroot / "gamma/comuta.yaml").resolve()
     registry.set_trusted(alpha, True)
     registry.touch(alpha)
 
     async def body():
-        app = cp.CmdPanel(registry, None)
+        app = cp.Comuta(registry, None)
         async with app.run_test(size=(130, 40)) as pilot:
             await pilot.pause(0.8)
             assert screen_name(app) == "PickerScreen"
@@ -52,7 +52,7 @@ def test_picker_switching_trust_and_new_window(wsroot, registry, stub_terminal, 
             await pilot.pause(1.5)
             picker = app.screen
             found = [str(p.relative_to(wsroot)) for _, p in picker.found]
-            assert "alpha/cmdpanel.yaml" in found and "beta/deep/tools.yaml" in found
+            assert "alpha/comuta.yaml" in found and "beta/deep/tools.yaml" in found
             assert not any("node_modules" in f or "notes" in f for f in found)
             await pilot.press(*"tools")
             await pilot.pause(0.3)
@@ -117,7 +117,7 @@ def test_picker_switching_trust_and_new_window(wsroot, registry, stub_terminal, 
             await pilot.press("n")
             await pilot.pause(1.5)
             argv = Path(f"{stub_terminal}.argv").read_text().split("\n")
-            assert argv[:4] == [sys.executable, "-m", "cmdpanel", str(gamma)]
+            assert argv[:4] == [sys.executable, "-m", "comuta", str(gamma)]
             assert app.config.name == "tools" and registry.trusted(gamma) is True
             assert cp.load_config(gamma).commands  # the template is a valid workspace
 
@@ -154,10 +154,10 @@ def labels(tree) -> list[str]:
 
 def test_browse_tab(wsroot, registry, monkeypatch):
     monkeypatch.setattr(cp, "LAUNCH_DIR", wsroot / "beta")
-    registry.set_trusted((wsroot / "alpha/cmdpanel.yaml").resolve(), True)
+    registry.set_trusted((wsroot / "alpha/comuta.yaml").resolve(), True)
 
     async def body():
-        app = cp.CmdPanel(registry, None)
+        app = cp.Comuta(registry, None)
         async with app.run_test(size=(120, 36)) as pilot:
             await pilot.pause(0.8)
             await pilot.press("ctrl+b")
@@ -190,7 +190,7 @@ def test_browse_tab(wsroot, registry, monkeypatch):
             path_input.focus()
             await pilot.press("enter")
             await pilot.pause(0.8)
-            tree.cursor_line = labels(tree).index("cmdpanel.yaml  ✓") + 1
+            tree.cursor_line = labels(tree).index("comuta.yaml  ✓") + 1
             await pilot.press("enter")
             await pilot.pause(0.8)
             assert app.config.name == "Alpha"
@@ -200,7 +200,7 @@ def test_browse_tab(wsroot, registry, monkeypatch):
 
 def test_escape_in_startup_picker_quits(wsroot, registry):
     async def body():
-        app = cp.CmdPanel(registry, None)
+        app = cp.Comuta(registry, None)
         async with app.run_test() as pilot:
             await pilot.pause(0.5)
             await pilot.press("escape")
@@ -211,13 +211,13 @@ def test_escape_in_startup_picker_quits(wsroot, registry):
 
 
 def test_quit_with_running_job_asks_and_kills_the_process_group(wsroot, registry):
-    alpha = (wsroot / "alpha/cmdpanel.yaml").resolve()
+    alpha = (wsroot / "alpha/comuta.yaml").resolve()
     registry.set_trusted(alpha, True)
     pid = None
 
     async def body():
         nonlocal pid
-        app = cp.CmdPanel(registry, alpha)
+        app = cp.Comuta(registry, alpha)
         async with app.run_test(size=(120, 34)) as pilot:
             await pilot.pause(0.8)
             items = {i.command.name: i for i in app.query(cp.CommandItem)}

@@ -5,7 +5,7 @@ release is published.
 
 ## Versions
 
-cmdpanel uses [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`.
+comuta uses [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`.
 
 | Change | Example | Bump |
 |---|---|---|
@@ -20,8 +20,8 @@ what users must do. `1.0.0` marks a stable format.
 Pre-releases add a suffix, for example `0.2.0-rc.1`. They are marked as
 pre-releases on GitHub.
 
-The version is defined in one place: `__version__` in `src/cmdpanel/app.py`.
-`cmdpanel --version` and the package metadata read it from there.
+The version is defined in one place: `__version__` in `src/comuta/app.py`.
+`comuta --version` and the package metadata read it from there.
 
 ## The changelog
 
@@ -82,14 +82,14 @@ instead.
 ## Publishing to PyPI (optional, off for now)
 
 The workflow can also publish to [PyPI](https://pypi.org/), so users can run
-`uv tool install cmdpanel` or `pipx install cmdpanel`. It uses
+`uv tool install comuta` or `pipx install comuta`. It uses
 [Trusted Publishing](https://docs.pypi.org/trusted-publishers/), so no API token
 is stored. To turn it on, once:
 
 1. Make sure the final project name is free on PyPI. Once published, a name
    stays taken.
 2. On PyPI, go to **Your projects → Publishing → Add a new pending publisher**
-   and enter: owner `musaburak`, repository `cmdpanel`, workflow `release.yml`,
+   and enter: owner `musaburak`, repository `comuta`, workflow `release.yml`,
    environment `pypi`.
 3. On GitHub, go to **Settings → Environments** and create an environment named
    `pypi`. Optionally require your approval for it.

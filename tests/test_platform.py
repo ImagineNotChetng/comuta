@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-import cmdpanel.app as cp
+import comuta.app as cp
 from conftest import run
 
 
@@ -48,7 +48,7 @@ def test_window_mode_runs_in_a_terminal_and_keeps_it_open(workspace, registry, s
     path = workspace("groups: [{name: W, buttons: [{name: Win, mode: window, cmd: 'echo in-window; exit 5'}]}]")
 
     async def body():
-        app = cp.CmdPanel(registry, path)
+        app = cp.Comuta(registry, path)
         async with app.run_test() as pilot:
             await pilot.pause(0.8)
             await pilot.click(cp.CommandItem)

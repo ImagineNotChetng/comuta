@@ -17,7 +17,7 @@ import pytest
 
 pytestmark = pytest.mark.skipif(shutil.which("script") is None, reason="needs the `script` command")
 
-# The shell's own prompt. cmdpanel first prints a header with the command text,
+# The shell's own prompt. comuta first prints a header with the command text,
 # which also contains `Name? ` but in quotes (`"Name? "`, zsh `"n?Name? "`).
 # Typing before the shell is ready would lose the input on macOS, where
 # `script` flushes pending input when it starts.
@@ -27,11 +27,11 @@ ANSI = re.compile(rb"\x1b\[[0-9;?]*[A-Za-z]|\x1b[()][A-Z0-9]|\x1b[=>]")
 
 
 class Terminal:
-    """cmdpanel (or any `argv`) running in a pty, 120x40."""
+    """comuta (or any `argv`) running in a pty, 120x40."""
 
     def __init__(self, args, cwd, env, argv=None):
         self.buf = b""
-        argv = argv or [sys.executable, "-m", "cmdpanel", *args]
+        argv = argv or [sys.executable, "-m", "comuta", *args]
         self.pid, self.fd = pty.fork()
         if self.pid == 0:  # child
             os.chdir(cwd)
@@ -81,21 +81,21 @@ def diagnose(term: Terminal, env: dict) -> str:
     raw = term.buf[-1500:]
     ps = subprocess.run(["ps", "-A", "-o", "pid=,ppid=,stat=,command="], capture_output=True, text=True).stdout
     children, tree = {term.pid}, []
-    for _ in range(5):  # walk down the process tree from cmdpanel
+    for _ in range(5):  # walk down the process tree from comuta
         for line in ps.splitlines():
             pid, ppid, *rest = line.split(None, 3)
             if int(ppid) in children and int(pid) not in children:
                 children.add(int(pid))
                 tree.append(line.strip())
     recordings = []
-    for ts in sorted((Path(env["XDG_CACHE_HOME"]) / "cmdpanel").glob("*.typescript")):
+    for ts in sorted((Path(env["XDG_CACHE_HOME"]) / "comuta").glob("*.typescript")):
         recordings.append(f"{ts.name}: {ts.read_bytes()[-600:]!r}")
     term.send(b"\r")  # does an extra key press unblock it?
     unblocked = term.until(rb"press Enter to return", 5)
     return "\n".join([
-        f"cmdpanel did not return after the command ended (extra Enter helped: {unblocked})",
+        f"comuta did not return after the command ended (extra Enter helped: {unblocked})",
         f"--- raw terminal output ---\n{raw!r}",
-        "--- processes below cmdpanel ---", *tree,
+        "--- processes below comuta ---", *tree,
         "--- recordings ---", *(recordings or ["(none)"]),
     ])
 
@@ -111,8 +111,8 @@ def ask_workspace(tmp_path):
         "        cmd: 'read -p \"Name? \" n; echo \"hi $n\"; exit 4'\n"
     )
     config = tmp_path / "config"
-    (config / "cmdpanel").mkdir(parents=True)
-    (config / "cmdpanel/workspaces.yaml").write_text(
+    (config / "comuta").mkdir(parents=True)
+    (config / "comuta/workspaces.yaml").write_text(
         f"workspaces:\n- path: {path.resolve()}\n  trusted: true\n  last_used: 1\n"
     )
     return path, {"XDG_CONFIG_HOME": str(config), "XDG_CACHE_HOME": str(tmp_path / "cache"), "SHELL": "/bin/bash"}
@@ -151,7 +151,7 @@ def test_startup_picker_opens_a_recent_workspace(ask_workspace, tmp_path):
         term.close()
 
 
-# Interactive input in the shells cmdpanel runs commands with. `read` differs:
+# Interactive input in the shells comuta runs commands with. `read` differs:
 # bash uses `read -p PROMPT`, zsh `read "VAR?PROMPT"`.
 ASK = {
     "/bin/bash": 'read -p "Name? " n; echo "hi $n"; exit 4',
@@ -161,9 +161,9 @@ ASK = {
 
 @pytest.mark.parametrize("recorded", [True, False], ids=["recorded", "plain"])
 @pytest.mark.parametrize("shell", sorted(ASK), ids=lambda s: s.rsplit("/", 1)[-1])
-def test_shell_gets_input_without_cmdpanel(shell, recorded, tmp_path):
-    """The terminal-mode command line alone, without cmdpanel: does input reach `read`?"""
-    import cmdpanel.app as cp
+def test_shell_gets_input_without_comuta(shell, recorded, tmp_path):
+    """The terminal-mode command line alone, without comuta: does input reach `read`?"""
+    import comuta.app as cp
 
     if not os.path.exists(shell):
         pytest.skip(f"{shell} is not installed")
@@ -186,14 +186,14 @@ def test_shell_gets_input_without_cmdpanel(shell, recorded, tmp_path):
 
 @pytest.mark.parametrize("shell", sorted(ASK), ids=lambda s: s.rsplit("/", 1)[-1])
 def test_terminal_mode_with_each_shell(shell, tmp_path):
-    """Terminal mode through cmdpanel, with bash and with zsh (the macOS default)."""
+    """Terminal mode through comuta, with bash and with zsh (the macOS default)."""
     if not os.path.exists(shell):
         pytest.skip(f"{shell} is not installed")
     path = tmp_path / "ask.yaml"
     path.write_text("groups:\n  - name: T\n    buttons:\n      - name: Ask\n        cmd: " + repr(ASK[shell]).replace("\\'", "''") + "\n")
     config = tmp_path / "config"
-    (config / "cmdpanel").mkdir(parents=True)
-    (config / "cmdpanel/workspaces.yaml").write_text(
+    (config / "comuta").mkdir(parents=True)
+    (config / "comuta/workspaces.yaml").write_text(
         f"workspaces:\n- path: {path.resolve()}\n  trusted: true\n  last_used: 1\n"
     )
     env = {"XDG_CONFIG_HOME": str(config), "XDG_CACHE_HOME": str(tmp_path / "cache"), "SHELL": shell, "HOME": str(tmp_path)}

@@ -1,6 +1,6 @@
 # System administration workspace: services, logs, health checks, power.
 # Copy it anywhere (for example ~/ops/system.yaml) and open it with
-#   cmdpanel ~/ops/system.yaml
+#   comuta ~/ops/system.yaml
 
 name: System admin
 

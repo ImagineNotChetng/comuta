@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# Remove cmdpanel installed by install.sh.
+# Remove comuta installed by install.sh.
 #
 #   scripts/uninstall.sh          remove the program, keep your workspaces and settings
-#   scripts/uninstall.sh --purge  also delete ~/.config/cmdpanel (starter workspace, recent
-#                             workspaces, trust decisions) and ~/.cache/cmdpanel (logs)
+#   scripts/uninstall.sh --purge  also delete ~/.config/comuta (starter workspace, recent
+#                             workspaces, trust decisions) and ~/.cache/comuta (logs)
 #   add --yes to skip the confirmation question
 #
-# Workspace files you keep in your own folders (for example a project's cmdpanel.yaml)
+# Workspace files you keep in your own folders (for example a project's comuta.yaml)
 # are never touched.
 set -euo pipefail
 
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}"
-BIN="$HOME/.local/bin/cmdpanel"
+BIN="$HOME/.local/bin/comuta"
 PURGE=0
 YES=0
 
@@ -26,19 +26,19 @@ for arg in "$@"; do
   esac
 done
 
-targets=("$DATA/cmdpanel" "$DATA/applications/cmdpanel.desktop")
+targets=("$DATA/comuta" "$DATA/applications/comuta.desktop")
 # Only remove the launcher if install.sh created it.
 if [ -f "$BIN" ] && grep -q "created by install.sh" "$BIN" 2>/dev/null; then
   targets+=("$BIN")
 fi
 if [ "$PURGE" = 1 ]; then
-  targets+=("$CONFIG/cmdpanel" "$CACHE/cmdpanel")
+  targets+=("$CONFIG/comuta" "$CACHE/comuta")
 fi
 
 existing=()
 for t in "${targets[@]}"; do [ -e "$t" ] && existing+=("$t"); done
 if [ "${#existing[@]}" = 0 ]; then
-  echo "Nothing to remove - cmdpanel is not installed by install.sh."
+  echo "Nothing to remove - comuta is not installed by install.sh."
   exit 0
 fi
 
@@ -49,5 +49,5 @@ if [ "$YES" = 0 ]; then
   case "$answer" in y|Y|yes|YES) ;; *) echo "Cancelled."; exit 1 ;; esac
 fi
 rm -rf -- "${existing[@]}"
-echo "cmdpanel removed."
-[ "$PURGE" = 1 ] || echo "Your workspaces and settings in $CONFIG/cmdpanel were kept (use --purge to delete them)."
+echo "comuta removed."
+[ "$PURGE" = 1 ] || echo "Your workspaces and settings in $CONFIG/comuta were kept (use --purge to delete them)."

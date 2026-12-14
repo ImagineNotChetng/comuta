@@ -8,8 +8,8 @@ from pathlib import Path
 
 import pytest
 
-import cmdpanel
-import cmdpanel.app as cp
+import comuta
+import comuta.app as cp
 
 REPO = Path(__file__).resolve().parent.parent
 EXAMPLES = sorted((REPO / "examples").glob("*.yaml"))
@@ -56,13 +56,13 @@ def test_load_config_rejects_invalid_files(workspace, text, message):
 
 
 def test_workspace_name_falls_back_to_folder_or_file_name(tmp_path):
-    assert cp.workspace_name(tmp_path / "proj/cmdpanel.yaml") == "proj"
+    assert cp.workspace_name(tmp_path / "proj/comuta.yaml") == "proj"
     assert cp.workspace_name(tmp_path / "proj/tools.yaml") == "tools"
     assert cp.workspace_name(tmp_path / "proj/tools.yaml", "Named") == "Named"
 
 
-def test_probe_workspace_recognises_only_cmdpanel_files(wsroot):
-    assert cp.probe_workspace(wsroot / "alpha/cmdpanel.yaml") == "Alpha"
+def test_probe_workspace_recognises_only_comuta_files(wsroot):
+    assert cp.probe_workspace(wsroot / "alpha/comuta.yaml") == "Alpha"
     assert cp.probe_workspace(wsroot / "beta/deep/tools.yaml") == "tools"
     assert cp.probe_workspace(wsroot / "other/notes.yaml") is None
     assert cp.probe_workspace(wsroot / "missing.yaml") is None
@@ -89,13 +89,13 @@ def test_registry_ignores_a_broken_file(tmp_path):
 
 def _cli(*args: str) -> subprocess.CompletedProcess:
     return subprocess.run(
-        [sys.executable, "-m", "cmdpanel", *args], capture_output=True, text=True, timeout=60, env=os.environ.copy()
+        [sys.executable, "-m", "comuta", *args], capture_output=True, text=True, timeout=60, env=os.environ.copy()
     )
 
 
 def test_version_flag():
     out = _cli("--version")
-    assert out.returncode == 0 and out.stdout.strip() == f"cmdpanel {cmdpanel.__version__}"
+    assert out.returncode == 0 and out.stdout.strip() == f"comuta {comuta.__version__}"
 
 
 @pytest.mark.parametrize("example", EXAMPLES, ids=lambda p: p.name)
@@ -110,3 +110,24 @@ def test_check_reports_errors(tmp_path):
     bad.write_text("groups: [{name: G, buttons: [{name: A}]}]")
     out = _cli("--check", str(bad))
     assert out.returncode != 0 and "exactly one of" in out.stdout + out.stderr
+
+
+def test_settings_move_from_the_old_name(tmp_path):
+    old, new = tmp_path / "cmdpanel", tmp_path / "comuta"
+    old.mkdir()
+    (old / "commands.yaml").write_text("groups: [{name: G, buttons: [{name: A, cmd: 'true'}]}]")
+    elsewhere = tmp_path / "proj/cmdpanel.yaml"
+    reg = cp.Registry(old / "workspaces.yaml")
+    reg.set_trusted((old / "commands.yaml").resolve(), True)
+    reg.set_trusted(elsewhere, False)
+
+    assert cp.migrate_legacy_config(old, new)
+    assert not old.exists() and (new / "commands.yaml").is_file()
+    moved = cp.Registry(new / "workspaces.yaml")
+    assert moved.trusted((new / "commands.yaml").resolve()) is True
+    assert moved.trusted(elsewhere) is False  # workspaces outside the folder are unchanged
+    assert not cp.migrate_legacy_config(old, new)  # only once
+
+
+def test_old_workspace_file_name_still_names_the_workspace(tmp_path):
+    assert cp.workspace_name(tmp_path / "proj/cmdpanel.yaml") == "proj"

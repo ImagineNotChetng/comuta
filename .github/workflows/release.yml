@@ -24,7 +24,7 @@ jobs:
           python-version: "3.12"
       - name: Check that the tag matches the version in the code
         run: |
-          version=$(python -c "import re; print(re.search(r'^__version__ = \"(.+)\"', open('src/cmdpanel/app.py').read(), re.M).group(1))")
+          version=$(python -c "import re; print(re.search(r'^__version__ = \"(.+)\"', open('src/comuta/app.py').read(), re.M).group(1))")
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match __version__ = $version"
             exit 1
@@ -69,7 +69,7 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" dist/* \
             --repo "$GITHUB_REPOSITORY" \
-            --title "cmdpanel ${GITHUB_REF_NAME}" \
+            --title "comuta ${GITHUB_REF_NAME}" \
             --notes-file release-notes.md \
             $([[ "$GITHUB_REF_NAME" == *-* ]] && echo --prerelease)
 

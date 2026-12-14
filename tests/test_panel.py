@@ -1,7 +1,7 @@
 """The main screen: running commands, jobs, keys and mouse."""
 from __future__ import annotations
 
-import cmdpanel.app as cp
+import comuta.app as cp
 from conftest import run
 
 DEMO = """\
@@ -40,7 +40,7 @@ def test_commands_jobs_marking_filter_and_reload(workspace, registry):
     path = workspace(DEMO)
 
     async def body():
-        app = cp.CmdPanel(registry, path)
+        app = cp.Comuta(registry, path)
         async with app.run_test(size=(120, 40)) as pilot:
             await pilot.pause(1.5)
             items = items_of(app)
@@ -123,7 +123,7 @@ def test_tab_cycles_panels_and_clicks_focus_them(workspace, registry):
     )
 
     async def body():
-        app = cp.CmdPanel(registry, path)
+        app = cp.Comuta(registry, path)
         async with app.run_test(size=(110, 34)) as pilot:
             await pilot.pause(1)
             items = items_of(app)
@@ -192,7 +192,7 @@ def test_kill_key_only_in_jobs_panel_for_a_running_job(workspace, registry):
     )
 
     async def body():
-        app = cp.CmdPanel(registry, path)
+        app = cp.Comuta(registry, path)
         async with app.run_test(size=(140, 34)) as pilot:
             await pilot.pause(1)
             items = items_of(app)
@@ -231,7 +231,7 @@ def test_left_panel_fits_the_longest_button(workspace, registry):
     )
 
     async def body():
-        app = cp.CmdPanel(registry, path)
+        app = cp.Comuta(registry, path)
         async with app.run_test(size=(140, 34)) as pilot:
             await pilot.pause(1)
             width = app.query_one("#left").size.width
