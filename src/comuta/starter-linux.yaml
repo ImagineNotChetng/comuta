@@ -30,6 +30,13 @@ groups:
       - name: Follow system log
         cmd: journalctl -f
         mode: window
+      - name: System overview
+        # parallel: start all at once. In background mode each one is its own job.
+        parallel:
+          - uptime
+          - free -h
+          - df -h -x tmpfs -x devtmpfs -x squashfs -x overlay
+        mode: background
 
   - name: Network
     buttons:
@@ -47,6 +54,14 @@ groups:
         cmd: ping -c 5 1.1.1.1
         mode: background
         status: ping -c 1 -W 1 1.1.1.1
+      - name: Internet check
+        # steps: one after another, stopping at the first failure. The step that
+        # fails shows where the problem is: your network, the internet, or DNS.
+        steps:
+          - ping -c 3 -W 2 "$(ip route | awk '/^default/ {print $3; exit}')" || { echo "No answer from your router - check Wi-Fi or the cable"; exit 1; }
+          - ping -c 3 -W 2 1.1.1.1 || { echo "Your router answers, the internet does not"; exit 1; }
+          - timeout 10 getent hosts example.com || { echo "The internet answers, but DNS (name lookup) does not"; exit 1; }
+        mode: background
 
   - name: Apps
     buttons:

@@ -11,6 +11,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - A macOS starter workspace (`starter-macos.yaml`) with macOS tools and Homebrew. `comuta --setup` picks the starter for the system it runs on.
 - Update system in the Linux starter also handles Alpine (`apk`, with `doas` when there is no `sudo`), Void (`xbps`) and NixOS (`nixos-rebuild`, with a flake in `/etc/nixos` or a channel).
 - An **Internet** button in the starter workspaces, with a status dot that shows whether the internet is reachable.
+- **Internet check** in the starter workspaces runs `steps`: it pings your router, then the internet, then looks up a name, and stops at the first failure with a hint about where the problem is.
+- **System overview** in the starter workspaces starts uptime, memory and disk usage in `parallel`, as three background jobs.
 - `comuta --purge` deletes the app menu entry, settings, recent workspaces and cache, for every install method. Run it before uninstalling; it asks first unless you add `--yes`.
 
 ### Changed

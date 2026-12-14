@@ -252,7 +252,7 @@ Ready-to-use workspaces are in [examples/](examples/):
 
 | File | What's inside |
 |---|---|
-| [`starter-linux.yaml`](src/comuta/starter-linux.yaml) | The Linux starter workspace: disk, memory, network with an Internet status dot, files, system update for apt/dnf/pacman/zypper/apk/xbps and NixOS, emptying the trash |
+| [`starter-linux.yaml`](src/comuta/starter-linux.yaml) | The Linux starter workspace: disk, memory, a parallel system overview, network with an Internet status dot and a step-by-step Internet check, files, system update for apt/dnf/pacman/zypper/apk/xbps and NixOS, emptying the trash |
 | [`starter-macos.yaml`](src/comuta/starter-macos.yaml) | The macOS starter workspace: the same with macOS tools and Homebrew |
 | [`system-admin.yaml`](examples/system-admin.yaml) | Failed services, error logs, a web server with status, reboot and shutdown with confirmation |
 | [`docker.yaml`](examples/docker.yaml) | Compose up, down, logs and rebuild, shell into a container, cleanup |

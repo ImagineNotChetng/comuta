@@ -35,6 +35,14 @@ groups:
         cmd: log stream --style compact
         mode: window
 
+      - name: System overview
+        # parallel: start all at once. In background mode each one is its own job.
+        parallel:
+          - uptime
+          - top -l 1 -s 0 | grep PhysMem
+          - df -hl
+        mode: background
+
   - name: Network
     buttons:
       - name: IP addresses
@@ -54,6 +62,15 @@ groups:
         cmd: ping -c 5 1.1.1.1
         mode: background
         status: ping -c 1 -t 1 1.1.1.1
+
+      - name: Internet check
+        # steps: one after another, stopping at the first failure. The step that
+        # fails shows where the problem is: your network, the internet, or DNS.
+        steps:
+          - ping -c 3 -t 5 "$(route -n get default | awk '/gateway:/ {print $2}')" || { echo "No answer from your router - check Wi-Fi or the cable"; exit 1; }
+          - ping -c 3 -t 5 1.1.1.1 || { echo "Your router answers, the internet does not"; exit 1; }
+          - host -W 5 example.com || { echo "The internet answers, but DNS (name lookup) does not"; exit 1; }
+        mode: background
 
   - name: Apps
     buttons:
