@@ -93,7 +93,14 @@ def test_terminal_mode_is_interactive_and_recorded(ask_workspace, tmp_path):
         term.send(b"\r")
         assert term.until(rb"Name\? "), "command did not get the terminal"
         term.send(b"bob\r")
-        assert term.until(rb"press Enter to return")
+        if not term.until(rb"press Enter to return"):
+            seen = ANSI.sub(b"", term.buf)[-800:].decode(errors="replace")
+            term.send(b"\r")  # does an extra key press unblock the terminal recorder?
+            unblocked = term.until(rb"press Enter to return", 5)
+            pytest.fail(
+                f"cmdpanel did not return after the command ended (extra Enter helped: {unblocked}).\n"
+                f"--- terminal output ---\n{seen}"
+            )
         assert b"hi bob" in ANSI.sub(b"", term.buf) and b"exit 4" in ANSI.sub(b"", term.buf)
         term.send(b"\r")
         assert term.until(rb"hi bob", 8), "recorded output not shown in the output pane"
