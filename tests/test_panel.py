@@ -1,6 +1,8 @@
 """The main screen: running commands, jobs, keys and mouse."""
 from __future__ import annotations
 
+import os
+
 from conftest import run
 
 from comuta.ui import app as ui_app
@@ -100,6 +102,13 @@ def test_commands_jobs_marking_filter_and_reload(workspace, registry):
             await pilot.press("escape")
             await pilot.pause(0.2)
             assert not any(i.has_class("hidden") for i in items.values())
+
+            # The filter matches the command text too.
+            await pilot.press("slash", *"sleep 3")
+            await pilot.pause(0.2)
+            assert [n for n, i in items.items() if not i.has_class("hidden")] == ["Sleepy"]
+            await pilot.press("escape")
+            await pilot.pause(0.2)
 
             # Hot reload: a broken file keeps the old buttons, a valid one replaces them.
             path.write_text("groups: [{name: X, buttons: [{name: bad}]}]")
@@ -242,5 +251,73 @@ def test_left_panel_fits_the_longest_button(workspace, registry):
             width = app.query_one("#left").size.width
             longest = len("A considerably longer button name")
             assert longest < width <= longest + 12
+
+    run(body())
+
+
+def test_kill_escalates_to_sigkill_and_waits_for_the_group(workspace, registry, monkeypatch, tmp_path):
+    monkeypatch.setattr(ui_app, "KILL_GRACE", 0.5)
+    pidfile = tmp_path / "escaped.pid"
+    path = workspace(
+        f"""\
+        groups:
+          - name: G
+            buttons:
+              - {{name: Stubborn, cmd: "trap '' TERM; echo ready; sleep 30", mode: background}}
+              - {{name: Escaper, cmd: "setsid sh -c 'echo $$ > {pidfile}; sleep 3'; sleep 30", mode: background}}
+        """
+    )
+
+    async def body():
+        app = ui_app.Comuta(registry, path)
+        async with app.run_test(size=(140, 34)) as pilot:
+            await pilot.pause(1)
+            items = items_of(app)
+
+            # A job that ignores SIGTERM gets SIGKILL after the grace period.
+            await pilot.click(items["Stubborn"])
+            await pilot.pause(0.5)
+            job = app.jobs[-1]
+            app.kill_job(job)
+            await pilot.pause(0.2)
+            assert job.state == "stopping"
+            await pilot.pause(1.2)
+            assert job.state == "killed" and any("SIGKILL" in line for line in job.lines)
+
+            # A process that left the group keeps the output open: the job still ends.
+            await pilot.click(items["Escaper"])
+            await pilot.pause(0.5)
+            job = app.jobs[-1]
+            app.kill_job(job)
+            await pilot.pause(1.8)
+            assert job.state == "killed" and any("left its group" in line for line in job.lines)
+
+    run(body())
+
+
+def test_a_job_that_cannot_be_stopped_is_shown_as_running(workspace, registry, monkeypatch):
+    # Stands in for processes that run as root (sudo): the group never goes away.
+    monkeypatch.setattr(ui_app, "KILL_GRACE", 0.2)
+    monkeypatch.setattr(ui_app, "_signal_group", lambda pgid, sig: True)
+    path = workspace(
+        """\
+        groups:
+          - name: G
+            buttons:
+              - {name: Root, cmd: "sleep 30", mode: background}
+        """
+    )
+
+    async def body():
+        app = ui_app.Comuta(registry, path)
+        async with app.run_test(size=(140, 34)) as pilot:
+            await pilot.pause(1)
+            await pilot.click(items_of(app)["Root"])
+            await pilot.pause(0.4)
+            job = app.jobs[-1]
+            app.kill_job(job)
+            await pilot.pause(2.6)
+            assert job.state == "running" and any("could not stop" in line for line in job.lines)
+            os.killpg(job.proc.pid, 9)  # clean up for real
 
     run(body())

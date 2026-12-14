@@ -22,7 +22,7 @@ right and **Output** below it. The active panel has a highlighted border.
 | Mark or unmark a command | `Space` | `Ctrl`+click |
 | Run all marked commands | `x` | |
 | Clear all marks | `Esc` | |
-| Filter commands by name or group | `/`, type, `Enter` to jump to the first match, `Esc` to close | |
+| Filter commands by name, group or command text | `/`, type, `Enter` to jump to the first match, `Esc` to close | |
 
 When several marked commands run together, the ones that do not need the
 terminal (`background`, `detach`, `window`) start first. `terminal` commands

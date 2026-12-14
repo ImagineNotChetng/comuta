@@ -154,7 +154,11 @@ appears when you return.
 
 The command runs without a terminal: stdin is closed, and stdout and stderr go to
 the Output pane. Background jobs run side by side. To stop one, select it in
-the Jobs panel and press `k` (the process group gets `SIGTERM`).
+the Jobs panel and press `k`: its process group gets `SIGTERM`, and `SIGKILL`
+if it is still running 5 seconds later. The job shows as killed only when its
+processes are gone. comuta cannot stop processes that run as another user,
+such as a command started with `sudo`: the job then stays running, and the
+output shows how to find them.
 
 A command that waits for input fails here. Use `terminal` mode for those.
 

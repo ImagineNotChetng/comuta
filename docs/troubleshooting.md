@@ -82,6 +82,23 @@ Add this line to `~/.tmux.conf`, then reload tmux:
 set -g mouse on
 ```
 
+## Starting comuta at login
+
+comuta needs a terminal. Started without one, it exits with "comuta: needs a
+terminal". In an autostart entry (`~/.config/autostart/comuta.desktop`) either
+set `Terminal=true`, or start a terminal that runs comuta:
+
+```ini
+[Desktop Entry]
+Type=Application
+Name=comuta
+Exec=gnome-terminal -- comuta
+Terminal=false
+```
+
+Put your terminal in place of `gnome-terminal --`, and a workspace file after
+`comuta` to open it directly.
+
 ## The app menu shows a terminal icon for comuta
 
 `comuta setup` installs comuta's icon and points the menu entry at it, also an

@@ -28,6 +28,8 @@ from .dialogs import Choice, ChoiceScreen, ConfirmScreen
 from .picker import PickerScreen
 from .widgets import CommandItem, CommandList, Job, JobItem, JobList, OutputLog
 
+KILL_GRACE = 5.0  # seconds between SIGTERM and SIGKILL when a job is stopped
+
 
 class Comuta(App):
     TITLE = "comuta"
@@ -187,8 +189,7 @@ class Comuta(App):
                 if where is None:
                     return
                 if where == "kill":
-                    for job in running:
-                        self.kill_job(job)
+                    await self.stop_jobs(running)
             if where == "new":
                 self.open_in_new_window(path, config.name)
                 return
@@ -361,7 +362,7 @@ class Comuta(App):
 
     def tick_jobs(self) -> None:
         for job in self.jobs:
-            if job.state == "running":
+            if job.active:
                 self.update_job(job)
 
     def add_line(self, job: Job, line: str) -> None:
@@ -380,6 +381,8 @@ class Comuta(App):
             log.write(Text.from_ansi(line))
 
     def job_done(self, job: Job, rc: int) -> None:
+        if job.ended is not None:  # already finished by stop_job
+            return
         job.finish(rc)
         if job not in self.jobs:  # belonged to a workspace that was closed in this window
             return
@@ -494,6 +497,8 @@ class Comuta(App):
         job.proc = proc
         buffer = b""
         while chunk := await proc.stdout.read(4096):
+            if job.ended is not None:  # stop_job gave up on the output
+                return
             buffer += chunk
             *complete, buffer = buffer.split(b"\n")
             for raw in complete:
@@ -543,14 +548,47 @@ class Comuta(App):
         self.add_line(job, f"opened in a new window ({shlex.join(argv[:3])} ...)")
 
     def kill_job(self, job: Job) -> None:
+        """Stop a running job in the background (the `k` key)."""
         if job.state == "running" and job.proc and job.proc.returncode is None:
-            job.state = "killed"
-            try:
-                os.killpg(job.proc.pid, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
-            self.update_job(job)
-            self.query_one("#jobs").refresh_bindings()
+            self.run_worker(self.stop_job(job), group="jobs")
+
+    async def stop_jobs(self, jobs: list[Job]) -> list[Job]:
+        """Stop several jobs at once. Returns the ones that are still running."""
+        await asyncio.gather(*(self.stop_job(job) for job in jobs))
+        return [job for job in jobs if job.state == "running"]
+
+    async def stop_job(self, job: Job) -> None:
+        """SIGTERM to the job's process group, SIGKILL after KILL_GRACE seconds,
+        then check that the group is really gone before showing the job as killed."""
+        if job.state != "running" or not job.proc or job.proc.returncode is not None:
+            return
+        pgid = job.proc.pid  # the job runs in its own session, so its pid is the group id
+        job.state = "stopping"
+        self.update_job(job)
+        self.query_one("#jobs").refresh_bindings()
+        self.add_line(job, "\x1b[2mstopping (SIGTERM)...\x1b[0m")
+        if _signal_group(pgid, signal.SIGTERM) and not await _group_gone(pgid, KILL_GRACE):
+            self.add_line(job, f"\x1b[2mstill running after {KILL_GRACE:g} s, sending SIGKILL\x1b[0m")
+            _signal_group(pgid, signal.SIGKILL)
+            if not await _group_gone(pgid, 2):
+                # Usually processes that run as another user (sudo): comuta may not signal them.
+                job.state = "running"
+                self.add_line(job, "\x1b[31mcould not stop every process of this job "
+                                   "(processes started with sudo run as root, and comuta cannot signal them). "
+                                   f"See them with: ps -o pid,user,args -g {pgid}\x1b[0m")
+                self.notify(f"{job.name}: still running, could not stop it", severity="error")
+                self.update_job(job)
+                self.query_one("#jobs").refresh_bindings()
+                return
+        # The group is gone. Normally the output closes now and job_done follows.
+        for _ in range(20):
+            if job.ended is not None:
+                return
+            await asyncio.sleep(0.05)
+        # A process that left the group (setsid, sudo with its own session) still holds the output.
+        self.add_line(job, "\x1b[33mthe job's processes are gone, but a process that left its group still "
+                           "writes to its output - comuta stops following it\x1b[0m")
+        self.job_done(job, job.proc.returncode if job.proc.returncode is not None else -signal.SIGTERM)
 
     # ------------------------------------------------------------------ actions
 
@@ -598,7 +636,7 @@ class Comuta(App):
         visible_groups: set[str] = set()
         for item in self.query(CommandItem):
             c = item.command
-            show = not needle or needle in c.name.lower() or needle in c.group.lower()
+            show = not needle or any(needle in text.lower() for text in (c.name, c.group, c.display()))
             item.set_class(not show, "hidden")
             if show:
                 visible_groups.add(c.group)
@@ -630,7 +668,7 @@ class Comuta(App):
 
     async def clear_jobs(self, everything: bool = False) -> None:
         """Remove finished jobs - or all jobs (when the workspace changes)."""
-        for job in [j for j in self.jobs if everything or j.state != "running"]:
+        for job in [j for j in self.jobs if everything or not j.active]:
             self.jobs.remove(job)
             item = self.job_items.pop(job.id)
             await item.remove()
@@ -672,6 +710,32 @@ class Comuta(App):
             [Choice("cancel", "Go back", "escape"), Choice("kill", "Kill all and quit", "k", "error")],
         ))
         if answer == "kill":
-            for job in self.running_jobs():
-                self.kill_job(job)
-            self.exit()
+            self.notify("Stopping jobs...")
+            stuck = await self.stop_jobs(self.running_jobs())
+            if stuck:
+                self.exit(message="comuta: still running, could not stop: " + ", ".join(
+                    f"{job.name} (ps -o pid,user,args -g {job.proc.pid})" for job in stuck))
+            else:
+                self.exit()
+
+
+def _signal_group(pgid: int, sig: int) -> bool:
+    """Send sig to a process group. False if the group no longer exists."""
+    try:
+        os.killpg(pgid, sig)
+    except ProcessLookupError:
+        return False
+    except PermissionError:  # every process left in it belongs to another user
+        pass
+    return True
+
+
+async def _group_gone(pgid: int, timeout: float) -> bool:
+    """Wait up to timeout seconds for every process of a group to exit."""
+    deadline = time.monotonic() + timeout
+    while True:
+        if not _signal_group(pgid, 0):
+            return True
+        if time.monotonic() >= deadline:
+            return False
+        await asyncio.sleep(0.05)

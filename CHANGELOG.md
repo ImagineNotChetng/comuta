@@ -6,6 +6,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+- comuta started without a terminal (for example from an autostart entry without `Terminal=true`) kept running and used 100% of a CPU core. It now exits with a message that says how to start it.
+- Stopping a background job with `k` showed it as killed at once, even when its processes kept running. comuta now sends `SIGTERM`, then `SIGKILL` after 5 seconds, and shows the job as killed only when its processes are gone. If some cannot be stopped (processes started with `sudo` run as root), the job stays running and the output says how to find them.
+
+### Changed
+- The `/` filter also matches the command text, so typing `htop` finds a button named "Process monitor".
+
 ## [0.3.0] - 2026-12-14
 
 ### Added

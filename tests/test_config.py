@@ -154,6 +154,15 @@ def test_commands_and_removed_options(tmp_path):
     assert out.returncode == 1 and "setup not found" in out.stderr
 
 
+def test_the_app_needs_a_terminal(tmp_path):
+    # From an autostart entry without Terminal=true it used to spin at 100% CPU.
+    out = _cli_in(tmp_path)  # stdin is /dev/null, stdout a pipe
+    assert out.returncode == 1 and "needs a terminal" in out.stderr and "Terminal=true" in out.stderr
+    good = tmp_path / "ws.yaml"
+    good.write_text("groups: [{name: G, buttons: [{name: A, cmd: 'true'}]}]")
+    assert "needs a terminal" in _cli_in(tmp_path, str(good)).stderr
+
+
 def test_workspace_name_falls_back_to_folder_or_file_name(tmp_path):
     assert comuta_config.workspace_name(tmp_path / "proj/comuta.yaml") == "proj"
     assert comuta_config.workspace_name(tmp_path / "proj/tools.yaml") == "tools"

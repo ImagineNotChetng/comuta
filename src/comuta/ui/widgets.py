@@ -24,17 +24,24 @@ class Job:
     mode: str
     started: float = field(default_factory=time.monotonic)
     ended: float | None = None
-    state: str = "running"  # running | ok | failed | launched | killed
+    state: str = "running"  # running | stopping | ok | failed | launched | killed
     rc: int | None = None
     lines: list[str] = field(default_factory=list)
     proc: asyncio.subprocess.Process | None = None
 
-    ICONS = {"running": "⏳", "ok": "✅", "failed": "❌", "launched": "🚀", "killed": "⛔"}
+    ICONS = {"running": "⏳", "stopping": "🛑", "ok": "✅", "failed": "❌", "launched": "🚀", "killed": "⛔"}
+
+    @property
+    def active(self) -> bool:
+        """Its process may still be running (running or being stopped)."""
+        return self.state in ("running", "stopping")
 
     def finish(self, rc: int) -> None:
         self.rc = rc
         self.ended = time.monotonic()
-        if self.state != "killed":
+        if self.state in ("killed", "stopping"):
+            self.state = "killed"
+        else:
             self.state = "ok" if rc == 0 else "failed"
 
     def label(self) -> Text:

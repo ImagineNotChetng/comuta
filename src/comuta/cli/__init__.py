@@ -44,10 +44,17 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--version", action="version", version=f"comuta {__version__}")
     args = parser.parse_args(argv)
 
-    registry = _registry()
     workspace = args.workspace.expanduser().resolve() if args.workspace else None
     if workspace is not None and not workspace.is_file():
         sys.exit(f"comuta: {tilde(workspace)} not found (run comuta without arguments to create one)")
+
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        # Started from an app menu or autostart entry without a terminal: without this
+        # check the app draws into nowhere and one thread spins at 100% CPU.
+        sys.exit("comuta: needs a terminal. In an app menu or autostart entry set Terminal=true, "
+                 "or start it inside a terminal, for example: gnome-terminal -- comuta")
+
+    registry = _registry()
     Comuta(registry, workspace).run()
 
 
