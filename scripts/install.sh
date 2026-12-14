@@ -73,7 +73,7 @@ if [ "$DESKTOP" = 1 ] && [ "$(uname)" != "Darwin" ]; then
 [Desktop Entry]
 Type=Application
 Name=comuta
-Comment=Mouse-friendly command launcher
+Comment=Keyboard-driven command launcher for the terminal
 Exec=$BIN/comuta
 Icon=utilities-terminal
 Terminal=true

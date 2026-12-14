@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Musa Burak Erdihan
-"""comuta - a mouse-friendly command launcher that lives in your terminal.
+"""comuta - a keyboard-driven command launcher that lives in your terminal.
 
 A workspace is a YAML file with commands, in any folder. Start comuta with a
 workspace file, or without one to pick from recent workspaces, search a folder
@@ -1694,7 +1694,7 @@ def migrate_legacy_config(old: Path = LEGACY_CONFIG_DIR, new: Path = REGISTRY_FI
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Mouse-friendly command launcher for the terminal.",
+        description="Keyboard-driven command launcher for the terminal.",
         epilog="Without a workspace file, a picker opens: recent workspaces, search, or create a new one.",
     )
     parser.add_argument("workspace", nargs="?", type=Path, help="workspace YAML file to open")

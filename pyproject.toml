@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "comuta"
 dynamic = ["version"]
-description = "A mouse-friendly command launcher that lives in your terminal"
+description = "A keyboard-driven command launcher that lives in your terminal"
 readme = "README.md"
 requires-python = ">=3.10"
 authors = [{ name = "Musa Burak Erdihan" }]

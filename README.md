@@ -5,12 +5,13 @@
 [![PyPI](https://img.shields.io/pypi/v/comuta)](https://pypi.org/project/comuta/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Your everyday terminal commands, one click away.**
+**Your everyday terminal commands, one keystroke away.**
 
-comuta is a mouse-friendly command launcher that runs inside your terminal.
+comuta is a keyboard-driven command launcher that runs inside your terminal.
 You list the commands you use all the time (starting a service, following a log,
 updating the system, opening your editor) in a small YAML file. comuta turns
-them into a panel of buttons: click one and it runs.
+them into a panel: pick one, press `Enter`, and it runs. The mouse works too,
+if your hand is already on it.
 
 ![comuta showing a workspace with commands, a jobs list and command output](docs/images/main.svg)
 
@@ -20,7 +21,7 @@ and full-screen programs like `htop` all work.
 
 ## Features
 
-- **Click to run.** Buttons come from a plain YAML file that you can keep under version control.
+- **One keystroke to run.** Move with the arrow keys or type `/` to filter, then press `Enter`. Commands come from a plain YAML file that you can keep under version control.
 - **The right run mode for each command:**
   - interactive commands get the whole terminal;
   - long jobs run in the background and stream their output into the window;
@@ -31,7 +32,7 @@ and full-screen programs like `htop` all work.
 - **Workspaces.** Keep one file per project or machine and switch between them, in the same window or a new one.
 - **Safe by default.** A workspace you open for the first time runs nothing on its own until you trust it.
 - **Hot reload.** Save the file and the buttons update.
-- **Keyboard too.** Everything works with the keyboard as well as the mouse.
+- **Mouse optional.** Every action has a key. Clicking works too.
 - **Works anywhere a terminal does.** That includes over SSH.
 
 ## Quick start
@@ -49,8 +50,8 @@ comuta
 ```
 
 1. The workspace picker opens. Choose **My computer**, the starter workspace that `scripts/install.sh` created.
-2. Click **Disk usage**. The result appears on the right.
-3. Click **Process monitor**. `htop` (or `top`) takes over the terminal. Press `q` to come back.
+2. Move to **Disk usage** and press `Enter`. The result appears on the right.
+3. Type `/proc` and press `Enter` to jump to **Process monitor**, then `Enter` again. `htop` (or `top`) takes over the terminal. Press `q` to come back.
 4. Press `e` to edit the workspace in your editor. Save it, and the buttons update.
 
 ## Installation
@@ -58,7 +59,6 @@ comuta
 **Requirements:**
 - Linux or macOS (see [Platform support](#platform-support)).
 - Python 3.10 or newer.
-- A terminal with mouse support. Practically every modern terminal has it.
 
 ### With the install script (recommended)
 
@@ -239,16 +239,16 @@ The details, including trust and restricted mode, are in [docs/workspaces.md](do
 
 ## Keyboard and mouse
 
-| | Mouse | Keyboard |
+| | Keyboard | Mouse |
 |---|---|---|
-| Run a command | click | `Enter` |
-| Mark commands, then run them together | `Ctrl`+click | `Space`, then `x` |
-| Move between Commands, Jobs and Output | click the panel | `Tab` / `Shift+Tab`, `Esc` back to Commands |
-| Stop a running background job | | `Tab` to Jobs, `k` |
-| Filter commands | | `/` |
-| Switch workspace | | `w` |
-| Edit the workspace file | | `e` |
-| Quit | | `q` |
+| Run a command | `Enter` | click |
+| Mark commands, then run them together | `Space`, then `x` | `Ctrl`+click |
+| Move between Commands, Jobs and Output | `Tab` / `Shift+Tab`, `Esc` back to Commands | click the panel |
+| Stop a running background job | `Tab` to Jobs, `k` | |
+| Filter commands | `/` | |
+| Switch workspace | `w` | |
+| Edit the workspace file | `e` | |
+| Quit | `q` | |
 
 All keys are listed in [docs/keys.md](docs/keys.md).
 

@@ -1,28 +1,28 @@
 # Keyboard and mouse
 
-Everything in comuta works with the mouse and with the keyboard. The footer
-always shows the keys that work in the panel you are in.
+Everything in comuta works with the keyboard; the mouse is optional. The
+footer always shows the keys that work in the panel you are in.
 
 ## Panels
 
 The main window has three panels: **Commands** on the left, **Jobs** at the top
 right and **Output** below it. The active panel has a highlighted border.
 
-| Action | Mouse | Keyboard |
+| Action | Keyboard | Mouse |
 |---|---|---|
-| Go to a panel | click it | `Tab` (next), `Shift+Tab` (previous) |
-| Back to Commands | click the command panel | `Esc` |
+| Go to a panel | `Tab` (next), `Shift+Tab` (previous) | click it |
+| Back to Commands | `Esc` | click the command panel |
 
 ## Commands panel
 
-| Action | Mouse | Keyboard |
+| Action | Keyboard | Mouse |
 |---|---|---|
-| Run a command | click | `Enter` |
-| Move | | `↑` `↓` |
-| Mark or unmark a command | `Ctrl`+click | `Space` |
-| Run all marked commands | | `x` |
-| Clear all marks | | `Esc` |
-| Filter commands by name or group | | `/`, type, `Enter` to jump to the first match, `Esc` to close |
+| Run a command | `Enter` | click |
+| Move | `↑` `↓` | |
+| Mark or unmark a command | `Space` | `Ctrl`+click |
+| Run all marked commands | `x` | |
+| Clear all marks | `Esc` | |
+| Filter commands by name or group | `/`, type, `Enter` to jump to the first match, `Esc` to close | |
 
 When several marked commands run together, the ones that do not need the
 terminal (`background`, `detach`, `window`) start first. `terminal` commands
@@ -30,10 +30,10 @@ then run one after another.
 
 ## Jobs panel
 
-| Action | Mouse | Keyboard |
+| Action | Keyboard | Mouse |
 |---|---|---|
-| Show a job's output | click it | `↑` `↓` |
-| Stop the selected running job | | `k` |
+| Show a job's output | `↑` `↓` | click it |
+| Stop the selected running job | `k` | |
 
 When you move into the Jobs panel, the newest running job is selected
 automatically. `k` only appears in the footer while the selected job is
@@ -49,9 +49,9 @@ running.
 
 ## Output panel
 
-| Action | Mouse | Keyboard |
+| Action | Keyboard | Mouse |
 |---|---|---|
-| Scroll | mouse wheel | `↑` `↓` `PgUp` `PgDn` `Home` `End` |
+| Scroll | `↑` `↓` `PgUp` `PgDn` `Home` `End` | mouse wheel |
 
 ## Everywhere in the main window
 
