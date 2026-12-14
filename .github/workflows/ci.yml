@@ -6,10 +6,10 @@ on:
   pull_request:
   workflow_call:  # the release workflow runs the tests first
     inputs:
-      macos:
-        description: Also run the macOS tests
+      skip-macos:
+        description: Leave out the macOS tests
         type: boolean
-        default: true
+        default: false
   workflow_dispatch:
 
 permissions:
@@ -53,7 +53,9 @@ jobs:
   # continue-on-error does not cover that. Every push to main still runs it.
   test-macos:
     name: Tests (macos-latest, Python 3.12)
-    if: ${{ inputs.macos != false }}
+    # On push and pull_request `inputs` is empty, and an empty value equals
+    # false in these expressions, so the input says what to skip, not what to run.
+    if: ${{ !inputs.skip-macos }}
     runs-on: macos-latest
     continue-on-error: true
     timeout-minutes: 20

@@ -15,7 +15,7 @@ jobs:
     with:
       # The release commit was tested on macOS when it was pushed to main; a
       # busy macOS runner pool must not hold up or fail the release.
-      macos: false
+      skip-macos: true
 
   build:
     name: Build
