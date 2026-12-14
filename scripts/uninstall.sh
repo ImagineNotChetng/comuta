@@ -2,8 +2,9 @@
 # Remove comuta installed by install.sh.
 #
 #   scripts/uninstall.sh          remove the program, keep your workspaces and settings
-#   scripts/uninstall.sh --purge  also delete ~/.config/comuta (starter workspace, recent
-#                             workspaces, trust decisions) and ~/.cache/comuta (logs)
+#   scripts/uninstall.sh --purge  also delete ~/.config/comuta (starter workspace, trust
+#                             decisions), ~/.local/state/comuta (recent workspaces)
+#                             and ~/.cache/comuta (logs)
 #   add --yes to skip the confirmation question
 #
 # Workspace files you keep in your own folders (for example a project's comuta.yaml)
@@ -13,6 +14,7 @@ set -euo pipefail
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
 CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
 CACHE="${XDG_CACHE_HOME:-$HOME/.cache}"
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}"
 BIN="$HOME/.local/bin/comuta"
 PURGE=0
 YES=0
@@ -21,7 +23,7 @@ for arg in "$@"; do
   case "$arg" in
     --purge) PURGE=1 ;;
     --yes|-y) YES=1 ;;
-    -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $arg (see --help)" >&2; exit 2 ;;
   esac
 done
@@ -32,7 +34,7 @@ if [ -f "$BIN" ] && grep -q "created by install.sh" "$BIN" 2>/dev/null; then
   targets+=("$BIN")
 fi
 if [ "$PURGE" = 1 ]; then
-  targets+=("$CONFIG/comuta" "$CACHE/comuta")
+  targets+=("$CONFIG/comuta" "$STATE/comuta" "$CACHE/comuta")
 fi
 
 existing=()

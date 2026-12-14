@@ -6,7 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- `comuta --setup` creates the starter workspace and the app menu entry, so pip, pipx and uv installs get what `scripts/install.sh` adds. It never overwrites existing files.
+
 ### Changed
+- Recent workspaces moved to `~/.local/state/comuta/recent.yaml` and trust decisions to `~/.config/comuta/trust.yaml`, following the XDG Base Directory Specification. The old `~/.config/comuta/workspaces.yaml` is split automatically on the first start.
+- `comuta --check` without a starter workspace explains how to check another file or create one, and still shows the detected shell and terminals, instead of failing.
+- `uninstall.sh --purge` also deletes `~/.local/state/comuta`.
+- The starter workspace ships inside the package (`src/comuta/starter.yaml`) instead of `examples/`.
 - comuta is now described as a keyboard-driven command launcher, in the package description, the app menu entry and `--help`. The mouse still works everywhere.
 - Documentation: the README and the key reference lead with the keyboard, macOS testing is described accurately, and troubleshooting covers `PATH` for pipx and uv installs.
 

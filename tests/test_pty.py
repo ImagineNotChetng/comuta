@@ -112,10 +112,9 @@ def ask_workspace(tmp_path):
     )
     config = tmp_path / "config"
     (config / "comuta").mkdir(parents=True)
-    (config / "comuta/workspaces.yaml").write_text(
-        f"workspaces:\n- path: {path.resolve()}\n  trusted: true\n  last_used: 1\n"
-    )
-    return path, {"XDG_CONFIG_HOME": str(config), "XDG_CACHE_HOME": str(tmp_path / "cache"), "SHELL": "/bin/bash"}
+    (config / "comuta/trust.yaml").write_text(f"workspaces:\n- path: {path.resolve()}\n  trusted: true\n")
+    return path, {"XDG_CONFIG_HOME": str(config), "XDG_CACHE_HOME": str(tmp_path / "cache"),
+        "XDG_STATE_HOME": str(tmp_path / "state"), "XDG_DATA_HOME": str(tmp_path / "data"), "SHELL": "/bin/bash"}
 
 
 def test_terminal_mode_is_interactive_and_recorded(ask_workspace, tmp_path):
@@ -193,10 +192,9 @@ def test_terminal_mode_with_each_shell(shell, tmp_path):
     path.write_text("groups:\n  - name: T\n    buttons:\n      - name: Ask\n        cmd: " + repr(ASK[shell]).replace("\\'", "''") + "\n")
     config = tmp_path / "config"
     (config / "comuta").mkdir(parents=True)
-    (config / "comuta/workspaces.yaml").write_text(
-        f"workspaces:\n- path: {path.resolve()}\n  trusted: true\n  last_used: 1\n"
-    )
-    env = {"XDG_CONFIG_HOME": str(config), "XDG_CACHE_HOME": str(tmp_path / "cache"), "SHELL": shell, "HOME": str(tmp_path)}
+    (config / "comuta/trust.yaml").write_text(f"workspaces:\n- path: {path.resolve()}\n  trusted: true\n")
+    env = {"XDG_CONFIG_HOME": str(config), "XDG_CACHE_HOME": str(tmp_path / "cache"),
+        "XDG_STATE_HOME": str(tmp_path / "state"), "XDG_DATA_HOME": str(tmp_path / "data"), "SHELL": shell, "HOME": str(tmp_path)}
     term = Terminal([str(path)], tmp_path, env)
     try:
         assert term.until(rb"Ask"), "UI did not start"

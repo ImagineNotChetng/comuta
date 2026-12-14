@@ -12,7 +12,7 @@ import comuta
 import comuta.app as cp
 
 REPO = Path(__file__).resolve().parent.parent
-EXAMPLES = sorted((REPO / "examples").glob("*.yaml"))
+EXAMPLES = sorted((REPO / "examples").glob("*.yaml")) + [REPO / "src/comuta/starter.yaml"]
 
 
 def test_load_config_reads_groups_settings_and_modes(workspace):
@@ -117,16 +117,90 @@ def test_settings_move_from_the_old_name(tmp_path):
     old.mkdir()
     (old / "commands.yaml").write_text("groups: [{name: G, buttons: [{name: A, cmd: 'true'}]}]")
     elsewhere = tmp_path / "proj/cmdpanel.yaml"
-    reg = cp.Registry(old / "workspaces.yaml")
-    reg.set_trusted((old / "commands.yaml").resolve(), True)
-    reg.set_trusted(elsewhere, False)
+    (old / "workspaces.yaml").write_text(  # the 0.1.0 format
+        f"workspaces:\n- path: {(old / 'commands.yaml').resolve()}\n  trusted: true\n  last_used: 5\n"
+        f"- path: {elsewhere}\n  trusted: false\n  last_used: 3\n"
+    )
 
     assert cp.migrate_legacy_config(old, new)
     assert not old.exists() and (new / "commands.yaml").is_file()
-    moved = cp.Registry(new / "workspaces.yaml")
+    moved = cp.Registry(new / "trust.yaml", tmp_path / "state/recent.yaml")
+    assert cp.migrate_registry(new / "workspaces.yaml", moved)
     assert moved.trusted((new / "commands.yaml").resolve()) is True
     assert moved.trusted(elsewhere) is False  # workspaces outside the folder are unchanged
     assert not cp.migrate_legacy_config(old, new)  # only once
+
+
+def test_registry_file_is_split_into_trust_and_recent(tmp_path):
+    old = tmp_path / "config/workspaces.yaml"
+    old.parent.mkdir()
+    old.write_text(
+        "workspaces:\n"
+        "- {path: /w/new.yaml, trusted: true, last_used: 200}\n"
+        "- {path: /w/old.yaml, trusted: false, last_used: 100}\n"
+        "- {path: /w/unasked.yaml, trusted: null, last_used: 50}\n"
+    )
+    reg = cp.Registry(tmp_path / "config/trust.yaml", tmp_path / "state/recent.yaml")
+
+    assert cp.migrate_registry(old, reg)
+    assert not old.exists()
+    assert [(str(e.path), e.trusted, e.last_used) for e in reg.entries()] == [
+        ("/w/new.yaml", True, 200), ("/w/old.yaml", False, 100), ("/w/unasked.yaml", None, 50)]
+    assert "last_used" not in reg.trust_file.read_text()  # settings and state are apart
+    assert "trusted" not in reg.recent_file.read_text()
+    assert not cp.migrate_registry(old, reg)  # only once
+
+
+def test_forget_drops_recent_entry_and_trust(registry):
+    path = Path("/w/a.yaml")
+    registry.set_trusted(path, True)
+    registry.touch(path)
+    registry.forget(path)
+    assert registry.entries() == [] and registry.trusted(path) is None
+
+
+def _cli_in(home: Path, *args: str) -> subprocess.CompletedProcess:
+    env = {**os.environ, **{f"XDG_{k}_HOME": str(home / k.lower()) for k in ("CONFIG", "CACHE", "STATE", "DATA")}}
+    return subprocess.run([sys.executable, "-m", "comuta", *args], capture_output=True, text=True, timeout=60, env=env)
+
+
+def test_check_without_starter_explains_instead_of_failing(tmp_path):
+    out = _cli_in(tmp_path, "--check")
+    assert out.returncode == 0, out.stderr
+    assert "No starter workspace" in out.stdout and "comuta --setup" in out.stdout
+    assert "shell:" in out.stdout and "window terminal:" in out.stdout
+
+
+def test_setup_creates_starter_and_menu_entry_once(tmp_path):
+    out = _cli_in(tmp_path, "--setup")
+    assert out.returncode == 0, out.stderr
+    starter = tmp_path / "config/comuta/commands.yaml"
+    assert starter.read_text() == cp.starter_text()
+    assert 'OK, workspace "My computer"' in _cli_in(tmp_path, "--check").stdout
+    assert "trust:             trusted" in _cli_in(tmp_path, "--check").stdout
+    if sys.platform != "darwin":
+        desktop = (tmp_path / "data/applications/comuta.desktop").read_text()
+        assert "Terminal=true" in desktop and "-m comuta" in desktop  # started as python -m comuta
+
+    starter.write_text("groups: [{name: Mine, buttons: [{name: A, cmd: 'true'}]}]")
+    again = _cli_in(tmp_path, "--setup")
+    assert "kept" in again.stdout and "Mine" in starter.read_text()  # never overwrites
+
+
+def test_menu_entry_starts_the_command_comuta_was_started_as(tmp_path, monkeypatch):
+    exe = tmp_path / "my bin/comuta"
+    exe.parent.mkdir()
+    exe.write_text("#!/bin/sh\n")
+    exe.chmod(0o755)
+    monkeypatch.setattr(sys, "argv", [str(exe)])
+    assert cp.own_command() == [str(exe)]
+    assert cp.desktop_quote(str(exe)) == f'"{exe}"'
+    monkeypatch.setattr(sys, "argv", ["/x/comuta/__main__.py"])
+    assert cp.own_command() == [sys.executable, "-m", "comuta"]
+
+
+def test_starter_ships_with_the_package():
+    assert "name: My computer" in cp.starter_text()
 
 
 def test_old_workspace_file_name_still_names_the_workspace(tmp_path):

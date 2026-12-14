@@ -37,7 +37,7 @@ cd comuta && uv venv && uv pip install -e ".[dev]"
 ```
 
 ```bash
-.venv/bin/comuta examples/starter.yaml
+.venv/bin/comuta examples/project.yaml
 ```
 
 Without uv, use `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"` instead.

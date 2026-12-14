@@ -44,12 +44,13 @@ jobs:
       - name: Install, upgrade, uninstall and purge in a throwaway home
         run: |
           # The runner sets XDG_* to its own home; use only the throwaway home.
-          unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME
+          unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
           export HOME="$RUNNER_TEMP/home" PATH="$RUNNER_TEMP/home/.local/bin:$PATH"
           mkdir -p "$HOME"
           scripts/install.sh
           comuta --version
           comuta --check
+          test -f "$HOME/.local/state/comuta/recent.yaml"
           scripts/install.sh                       # upgrade keeps the workspace
           test -f "$HOME/.config/comuta/commands.yaml"
           "$HOME/.local/share/comuta/uninstall.sh" --yes
@@ -58,3 +59,15 @@ jobs:
           scripts/install.sh --no-desktop
           scripts/uninstall.sh --purge --yes
           test ! -e "$HOME/.config/comuta" && test ! -e "$HOME/.local/share/comuta"
+          test ! -e "$HOME/.local/state/comuta"
+      - name: pip install, then comuta --setup, in a throwaway home
+        run: |
+          unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
+          export HOME="$RUNNER_TEMP/piphome"
+          mkdir -p "$HOME"
+          python3 -m venv "$RUNNER_TEMP/pipvenv"
+          "$RUNNER_TEMP/pipvenv/bin/pip" install -q .   # a real (not editable) install
+          "$RUNNER_TEMP/pipvenv/bin/comuta" --check | grep -q "No starter workspace"
+          "$RUNNER_TEMP/pipvenv/bin/comuta" --setup
+          "$RUNNER_TEMP/pipvenv/bin/comuta" --check | grep -q 'OK, workspace "My computer"'
+          grep -q "^Exec=$RUNNER_TEMP/pipvenv/bin/comuta$" "$HOME/.local/share/applications/comuta.desktop"

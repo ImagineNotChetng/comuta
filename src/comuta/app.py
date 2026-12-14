@@ -53,8 +53,13 @@ from textual.worker import get_current_worker
 
 CONFIG_HOME = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 CACHE_HOME = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+STATE_HOME = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state")
+DATA_HOME = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
 DEFAULT_CONFIG = CONFIG_HOME / "comuta" / "commands.yaml"
-REGISTRY_FILE = CONFIG_HOME / "comuta" / "workspaces.yaml"
+TRUST_FILE = CONFIG_HOME / "comuta" / "trust.yaml"  # trust decisions: a setting
+RECENT_FILE = STATE_HOME / "comuta" / "recent.yaml"  # recently opened workspaces: state
+DESKTOP_FILE = DATA_HOME / "applications" / "comuta.desktop"
+OLD_REGISTRY_FILE = CONFIG_HOME / "comuta" / "workspaces.yaml"  # 0.1.0 kept both in one file
 LOG_DIR = CACHE_HOME / "comuta"
 LAUNCH_DIR = Path.cwd()  # where comuta was started: default for Search and New
 LEGACY_CONFIG_DIR = CONFIG_HOME / "cmdpanel"  # comuta was called cmdpanel before 0.1.0
@@ -254,66 +259,83 @@ class WorkspaceEntry:
 
 
 class Registry:
-    """Known workspaces (recents + trust), stored in ~/.config/comuta/workspaces.yaml.
+    """Known workspaces. Trust decisions are settings and live in
+    ~/.config/comuta/trust.yaml; when each workspace was last opened is state
+    and lives in ~/.local/state/comuta/recent.yaml.
 
-    Every change re-reads the file first, so several comuta windows can share it.
+    Every change re-reads the file first, so several comuta windows can share them.
     """
 
-    def __init__(self, file: Path = REGISTRY_FILE) -> None:
-        self.file = file
+    def __init__(self, trust_file: Path = TRUST_FILE, recent_file: Path = RECENT_FILE) -> None:
+        self.trust_file = trust_file
+        self.recent_file = recent_file
 
-    def _load(self) -> dict[str, dict]:
+    @staticmethod
+    def _read(file: Path, key: str) -> dict[str, object]:
+        """{path: value of `key`} for every entry of a registry file."""
         try:
-            data = yaml.safe_load(self.file.read_text()) or {}
+            data = yaml.safe_load(file.read_text()) or {}
         except (OSError, yaml.YAMLError):
             return {}
-        entries: dict[str, dict] = {}
-        for item in data.get("workspaces") or [] if isinstance(data, dict) else []:
-            if isinstance(item, dict) and item.get("path"):
-                trusted = item.get("trusted")
-                entries[str(item["path"])] = {
-                    "trusted": trusted if isinstance(trusted, bool) else None,
-                    "last_used": float(item.get("last_used") or 0),
-                }
-        return entries
+        items = data.get("workspaces") if isinstance(data, dict) else None
+        return {str(i["path"]): i.get(key) for i in items or [] if isinstance(i, dict) and i.get("path")}
 
-    def _save(self, entries: dict[str, dict]) -> None:
-        self.file.parent.mkdir(parents=True, exist_ok=True)
-        ordered = sorted(entries.items(), key=lambda kv: -kv[1]["last_used"])
-        data = {"workspaces": [{"path": p, "trusted": v["trusted"], "last_used": round(v["last_used"])} for p, v in ordered]}
-        tmp = self.file.with_name(self.file.name + ".tmp")
-        tmp.write_text("# Known comuta workspaces - managed by comuta.\n" + yaml.safe_dump(data, sort_keys=False))
-        tmp.replace(self.file)
+    @staticmethod
+    def _write(file: Path, header: str, entries: list[dict]) -> None:
+        file.parent.mkdir(parents=True, exist_ok=True)
+        tmp = file.with_name(file.name + ".tmp")
+        tmp.write_text(f"# {header} - managed by comuta.\n" + yaml.safe_dump({"workspaces": entries}, sort_keys=False))
+        tmp.replace(file)
 
-    def _update(self, path: Path, **changes) -> None:
-        entries = self._load()
-        entry = entries.setdefault(str(path), {"trusted": None, "last_used": 0.0})
-        entry.update(changes)
-        self._save(entries)
+    def _trust(self) -> dict[str, bool]:
+        return {p: v for p, v in self._read(self.trust_file, "trusted").items() if isinstance(v, bool)}
+
+    def _recent(self) -> dict[str, float]:
+        out = {}
+        for p, v in self._read(self.recent_file, "last_used").items():
+            try:
+                out[p] = float(v or 0)
+            except (TypeError, ValueError):
+                out[p] = 0.0
+        return out
+
+    def _save_trust(self, trust: dict[str, bool]) -> None:
+        self._write(self.trust_file, "Workspaces you trusted (true) or opened in restricted mode (false)",
+                    [{"path": p, "trusted": v} for p, v in sorted(trust.items())])
+
+    def _save_recent(self, recent: dict[str, float]) -> None:
+        ordered = sorted(recent.items(), key=lambda kv: -kv[1])
+        self._write(self.recent_file, "Recently opened workspaces",
+                    [{"path": p, "last_used": round(t)} for p, t in ordered])
 
     def exists(self) -> bool:
-        return self.file.exists()
+        return self.trust_file.exists() or self.recent_file.exists()
 
     def entries(self) -> list[WorkspaceEntry]:
-        return [
-            WorkspaceEntry(Path(p), v["trusted"], v["last_used"])
-            for p, v in sorted(self._load().items(), key=lambda kv: -kv[1]["last_used"])
-        ]
+        trust, recent = self._trust(), self._recent()
+        paths = sorted(set(trust) | set(recent), key=lambda p: -recent.get(p, 0.0))
+        return [WorkspaceEntry(Path(p), trust.get(p), recent.get(p, 0.0)) for p in paths]
 
     def trusted(self, path: Path) -> bool | None:
-        entry = self._load().get(str(path))
-        return entry["trusted"] if entry else None
+        return self._trust().get(str(path))
 
     def touch(self, path: Path) -> None:
-        self._update(path, last_used=time.time())
+        recent = self._recent()
+        recent[str(path)] = time.time()
+        self._save_recent(recent)
 
     def set_trusted(self, path: Path, trusted: bool) -> None:
-        self._update(path, trusted=trusted)
+        trust = self._trust()
+        trust[str(path)] = trusted
+        self._save_trust(trust)
 
     def forget(self, path: Path) -> None:
-        entries = self._load()
-        if entries.pop(str(path), None) is not None:
-            self._save(entries)
+        """Remove a workspace from the recent list and forget its trust decision."""
+        trust, recent = self._trust(), self._recent()
+        if trust.pop(str(path), None) is not None:
+            self._save_trust(trust)
+        if recent.pop(str(path), None) is not None:
+            self._save_recent(recent)
 
 
 # --------------------------------------------------------------------------- platform
@@ -1675,7 +1697,7 @@ class Comuta(App):
 # --------------------------------------------------------------------------- main
 
 
-def migrate_legacy_config(old: Path = LEGACY_CONFIG_DIR, new: Path = REGISTRY_FILE.parent) -> bool:
+def migrate_legacy_config(old: Path = LEGACY_CONFIG_DIR, new: Path = OLD_REGISTRY_FILE.parent) -> bool:
     """Move settings from the pre-release name (~/.config/cmdpanel) to ~/.config/comuta, once.
 
     Workspaces registered inside the old folder are re-pointed to the new one.
@@ -1685,11 +1707,109 @@ def migrate_legacy_config(old: Path = LEGACY_CONFIG_DIR, new: Path = REGISTRY_FI
     old_prefix = str(old.resolve()) + os.sep  # the registry stores resolved paths
     new_prefix = str(new.parent.resolve() / new.name) + os.sep
     shutil.move(str(old), str(new))
-    registry_file = new / REGISTRY_FILE.name
+    registry_file = new / OLD_REGISTRY_FILE.name
     if registry_file.is_file():
         registry_file.write_text(registry_file.read_text().replace(old_prefix, new_prefix))
     print(f"comuta: moved your settings from {tilde(old)} to {tilde(new)}", file=sys.stderr)
     return True
+
+
+def migrate_registry(old: Path = OLD_REGISTRY_FILE, registry: Registry | None = None) -> bool:
+    """Split 0.1.0's workspaces.yaml into trust decisions (config) and recents (state), once."""
+    registry = registry or Registry()
+    if not old.is_file() or registry.exists():
+        return False
+    trust = {p: v for p, v in Registry._read(old, "trusted").items() if isinstance(v, bool)}
+    recent = {}
+    for p, v in Registry._read(old, "last_used").items():
+        try:
+            recent[p] = float(v or 0)
+        except (TypeError, ValueError):
+            recent[p] = 0.0
+    registry._save_trust(trust)
+    registry._save_recent(recent)
+    old.unlink()
+    print(f"comuta: moved your recent workspaces to {tilde(registry.recent_file)}", file=sys.stderr)
+    return True
+
+
+def starter_text() -> str:
+    """The starter workspace that ships with comuta."""
+    from importlib.resources import files
+
+    return files("comuta").joinpath("starter.yaml").read_text()
+
+
+def desktop_quote(arg: str) -> str:
+    """Quote one argument for the Exec key of a .desktop file."""
+    if not re.search(r"""[\s"'\\><~|&;$*?#()`]""", arg):
+        return arg
+    return '"' + re.sub(r'(["`$\\])', r"\\\1", arg) + '"'
+
+
+def own_command() -> list[str]:
+    """How to start this comuta again: its command if it was started as one, else python -m comuta."""
+    exe = Path(sys.argv[0])
+    if exe.name == "comuta" and os.access(exe, os.X_OK):
+        return [str(exe.absolute())]
+    return [sys.executable, "-m", "comuta"]
+
+
+def setup(registry: Registry, desktop: Path = DESKTOP_FILE, starter: Path = DEFAULT_CONFIG) -> None:
+    """--setup: what scripts/install.sh adds on top of the program, for pip, pipx and uv installs."""
+    if starter.exists():
+        print(f"starter workspace: kept {tilde(starter)}")
+    else:
+        starter.parent.mkdir(parents=True, exist_ok=True)
+        starter.write_text(starter_text())
+        registry.set_trusted(starter.resolve(), True)  # comuta wrote it, like the New tab does
+        registry.touch(starter.resolve())
+        print(f"starter workspace: created {tilde(starter)}")
+    if IS_MAC:
+        print("app menu entry:    skipped (Linux only)")
+    elif desktop.exists():
+        print(f"app menu entry:    kept {tilde(desktop)}")
+    else:
+        desktop.parent.mkdir(parents=True, exist_ok=True)
+        desktop.write_text(
+            "[Desktop Entry]\n"
+            "Type=Application\n"
+            "Name=comuta\n"
+            "Comment=Keyboard-driven command launcher for the terminal\n"
+            f"Exec={' '.join(desktop_quote(a) for a in own_command())}\n"
+            "Icon=utilities-terminal\n"
+            "Terminal=true\n"
+            "Categories=Utility;System;\n"
+        )
+        print(f"app menu entry:    created {tilde(desktop)}")
+
+
+def check(workspace: Path | None, registry: Registry) -> None:
+    """--check: validate a workspace file and show what comuta detected."""
+    path = workspace or DEFAULT_CONFIG
+    config: Config | None = None
+    if workspace is None and not path.exists():
+        print(f"No starter workspace at {tilde(path)}. That is fine: pip, pipx and uv do not create one.")
+        print("  check a workspace file:  comuta --check path/to/workspace.yaml")
+        print("  create the starter:      comuta --setup")
+        print("  or start comuta and use the New tab of the workspace picker.")
+        print()
+    else:
+        try:
+            config = load_config(path)
+        except (OSError, ConfigError) as exc:
+            sys.exit(f"{path}: {exc}")
+        print(f"{path}: OK, workspace \"{config.name}\", {len(config.commands)} commands")
+        trusted = {True: "trusted", False: "restricted", None: "not asked yet"}[registry.trusted(path.resolve())]
+        print(f"trust:             {trusted}")
+    shell = config.shell if config else os.environ.get("SHELL") or "/bin/bash"
+    recorder = {"util-linux": "util-linux script", "bsd": "BSD script"}.get(
+        script_flavor() or "", "none (output of terminal-mode commands is not recorded)")
+    configured = config.terminal if config else None
+    terminal = configured or " ".join(detect_terminal() or ["none found - set settings.terminal"])
+    print(f"shell:             {shell}")
+    print(f"terminal recorder: {recorder}")
+    print(f"window terminal:   {terminal}{'' if configured else '  (auto-detected)'}")
 
 
 def main() -> None:
@@ -1700,11 +1820,17 @@ def main() -> None:
     parser.add_argument("workspace", nargs="?", type=Path, help="workspace YAML file to open")
     parser.add_argument("-c", "--config", type=Path, help=argparse.SUPPRESS)  # old name of the argument
     parser.add_argument("--check", action="store_true", help="validate a workspace file and show what comuta will use")
+    parser.add_argument("--setup", action="store_true",
+                        help="create the starter workspace and an app menu entry (for pip, pipx and uv installs)")
     parser.add_argument("--version", action="version", version=f"comuta {__version__}")
     args = parser.parse_args()
 
     migrate_legacy_config()
     registry = Registry()
+    migrate_registry(registry=registry)
+    if args.setup:
+        setup(registry)
+        return
     if not registry.exists() and DEFAULT_CONFIG.is_file():
         # First run with workspaces: keep the config created by install.sh as a trusted recent workspace.
         registry.set_trusted(DEFAULT_CONFIG.resolve(), True)
@@ -1717,20 +1843,7 @@ def main() -> None:
             sys.exit(f"comuta: {tilde(workspace)} not found (run comuta without arguments to create one)")
 
     if args.check:
-        path = workspace or DEFAULT_CONFIG
-        try:
-            config = load_config(path)
-        except (OSError, ConfigError) as exc:
-            sys.exit(f"{path}: {exc}")
-        print(f"{path}: OK, workspace \"{config.name}\", {len(config.commands)} commands")
-        recorder = {"util-linux": "util-linux script", "bsd": "BSD script"}.get(
-            script_flavor() or "", "none (output of terminal-mode commands is not recorded)")
-        terminal = config.terminal or " ".join(detect_terminal() or ["none found - set settings.terminal"])
-        trusted = {True: "trusted", False: "restricted", None: "not asked yet"}[registry.trusted(path.resolve())]
-        print(f"trust:             {trusted}")
-        print(f"shell:             {config.shell}")
-        print(f"terminal recorder: {recorder}")
-        print(f"window terminal:   {terminal}{'' if config.terminal else '  (auto-detected)'}")
+        check(workspace, registry)
         return
 
     Comuta(registry, workspace).run()

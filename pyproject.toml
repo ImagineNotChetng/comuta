@@ -39,6 +39,9 @@ comuta = "comuta:main"
 [tool.setuptools.packages.find]
 where = ["src"]
 
+[tool.setuptools.package-data]
+comuta = ["starter.yaml"]
+
 [tool.setuptools.dynamic]
 version = { attr = "comuta.app.__version__" }
 

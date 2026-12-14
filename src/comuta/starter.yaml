@@ -1,6 +1,7 @@
 # comuta starter workspace
 #
-# scripts/install.sh copies this file to ~/.config/comuta/commands.yaml. Edit it
+# scripts/install.sh and `comuta --setup` copy this file to
+# ~/.config/comuta/commands.yaml. Edit it
 # freely (press `e` inside comuta); changes are picked up when you save.
 # Every option is described in docs/configuration.md.
 #

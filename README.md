@@ -65,13 +65,23 @@ Pick one of these:
 | Method | Command | App menu entry | Starter workspace | Uninstall |
 |---|---|---|---|---|
 | [Install script](#with-the-install-script) | `scripts/install.sh` | ✅ (Linux) | ✅ | `scripts/uninstall.sh` |
-| [pipx or uv](#from-pypi-with-pipx-or-uv) | `pipx install comuta` | ❌ | ❌ | `pipx uninstall comuta` |
-| [pip](#with-pip) | `pip install comuta` in a virtual environment | ❌ | ❌ | `pip uninstall comuta` |
+| [pipx or uv](#from-pypi-with-pipx-or-uv) | `pipx install comuta` | with `comuta --setup` | with `comuta --setup` | `pipx uninstall comuta` |
+| [pip](#with-pip) | `pip install comuta` in a virtual environment | with `comuta --setup` | with `comuta --setup` | `pip uninstall comuta` |
 
-All three give you the same `comuta` command. Only the install script also
-adds a menu entry and a starter workspace. Without them, create your first
-workspace in the **New** tab of the workspace picker, or copy one of the
-[examples](examples/).
+All three give you the same `comuta` command. pip, pipx and uv only install
+the program. Run this once afterwards to get the menu entry and the starter
+workspace too:
+
+```bash
+comuta --setup
+```
+
+It never overwrites a file that already exists. You can also skip it and create
+your first workspace in the **New** tab of the workspace picker.
+
+Use one method at a time. They all put the `comuta` command into
+`~/.local/bin`, so a second one would replace or clash with the first.
+Uninstall the old one before you switch.
 
 ### With the install script
 
@@ -83,7 +93,7 @@ git clone https://github.com/musaburak/comuta.git
 cd comuta && scripts/install.sh
 ```
 
-The script needs no root. It creates these files; pipx, uv and pip create none of them:
+The script needs no root. It creates these files:
 
 | Created by `scripts/install.sh` | What it is |
 |---|---|
@@ -92,6 +102,8 @@ The script needs no root. It creates these files; pipx, uv and pip create none o
 | `~/.local/bin/comuta` | The `comuta` command |
 | `~/.local/share/applications/comuta.desktop` | An app menu entry (Linux; skip it with `--no-desktop`) |
 | `~/.config/comuta/commands.yaml` | The starter workspace, only if the file does not exist yet |
+
+`comuta --setup` creates the last two: the menu entry and the starter workspace.
 
 This installs the latest development version from the `main` branch. To install
 a [release](https://github.com/musaburak/comuta/releases) instead, check out its
@@ -171,15 +183,20 @@ To remove everything comuta created, add `--purge`:
 scripts/uninstall.sh --purge
 ```
 
-This also deletes `~/.config/comuta` (the starter workspace, your recent workspaces and trust decisions) and `~/.cache/comuta` (logs).
+This also deletes `~/.config/comuta` (the starter workspace and your trust decisions), `~/.local/state/comuta` (recent workspaces) and `~/.cache/comuta` (logs).
 Workspace files you keep in your own folders, such as a project's `comuta.yaml`, are never touched.
 
 If you installed with pipx or uv, uninstall with `pipx uninstall comuta` or `uv tool uninstall comuta`.
 If you installed with pip, run `pip uninstall comuta` with the same pip, or delete the virtual environment.
-Then delete the settings yourself if you want them gone:
+These only remove the program. If you ran `comuta --setup`, remove the menu entry too, and delete the
+settings if you want them gone:
 
 ```bash
-rm -rf ~/.config/comuta ~/.cache/comuta
+rm -f ~/.local/share/applications/comuta.desktop
+```
+
+```bash
+rm -rf ~/.config/comuta ~/.local/state/comuta ~/.cache/comuta
 ```
 
 ## Your first workspace
@@ -238,7 +255,7 @@ Ready-to-use workspaces are in [examples/](examples/):
 
 | File | What's inside |
 |---|---|
-| [`starter.yaml`](examples/starter.yaml) | Disk, memory, network, SSH server, apps, system update for apt/dnf/pacman/zypper |
+| [`starter.yaml`](src/comuta/starter.yaml) | Disk, memory, network, SSH server, apps, system update for apt/dnf/pacman/zypper |
 | [`system-admin.yaml`](examples/system-admin.yaml) | Failed services, error logs, a web server with status, reboot and shutdown with confirmation |
 | [`docker.yaml`](examples/docker.yaml) | Compose up, down, logs and rebuild, shell into a container, cleanup |
 | [`project.yaml`](examples/project.yaml) | Git, dev server, tests, build steps, opening editor and browser together |

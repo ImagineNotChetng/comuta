@@ -15,6 +15,8 @@ from pathlib import Path
 _SESSION_HOME = Path(tempfile.mkdtemp(prefix="comuta-tests-"))
 os.environ["XDG_CONFIG_HOME"] = str(_SESSION_HOME / "config")
 os.environ["XDG_CACHE_HOME"] = str(_SESSION_HOME / "cache")
+os.environ["XDG_STATE_HOME"] = str(_SESSION_HOME / "state")
+os.environ["XDG_DATA_HOME"] = str(_SESSION_HOME / "data")
 os.environ["SHELL"] = "/bin/bash"
 
 import pytest  # noqa: E402
@@ -45,7 +47,7 @@ def isolated(tmp_path, monkeypatch):
 
 @pytest.fixture
 def registry(tmp_path):
-    return cp.Registry(tmp_path / "workspaces.yaml")
+    return cp.Registry(tmp_path / "trust.yaml", tmp_path / "recent.yaml")
 
 
 @pytest.fixture

@@ -88,7 +88,7 @@ if [ -d "$CONFIG/cmdpanel" ] && [ ! -e "$CONFIG/comuta" ]; then
 elif [ ! -f "$STARTER" ]; then
   say "Creating your starter workspace: $STARTER"
   mkdir -p "$(dirname "$STARTER")"
-  cp "$HERE/examples/starter.yaml" "$STARTER"
+  cp "$HERE/src/comuta/starter.yaml" "$STARTER"
 else
   say "Keeping your existing workspace: $STARTER"
 fi

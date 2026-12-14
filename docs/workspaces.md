@@ -82,7 +82,7 @@ So the first time you open a workspace, comuta asks whether you trust it:
   Press `t` to trust the workspace later.
 
 Workspaces you create in the **New** tab are trusted automatically. Your
-decision is remembered per file in `~/.config/comuta/workspaces.yaml`.
+decision is remembered per file in `~/.config/comuta/trust.yaml`.
 
 To be asked again, remove the workspace from the Recent list with `Ctrl+D`.
 You can also delete its entry from that file.
