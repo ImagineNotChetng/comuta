@@ -58,13 +58,22 @@ groups:
   - name: Maintenance
     buttons:
       - name: Update system
-        # Picks the package manager of your distribution. Asks for your sudo password.
+        # Picks the package manager of your distribution and asks for your password.
+        # Uses doas where sudo is missing (Alpine). On NixOS it upgrades the channel,
+        # or the flake in /etc/nixos; if your flake lives elsewhere, put its path here.
         cmd: |
-          if command -v apt-get >/dev/null; then sudo apt-get update && sudo apt-get upgrade
-          elif command -v dnf >/dev/null; then sudo dnf upgrade --refresh
-          elif command -v pacman >/dev/null; then sudo pacman -Syu
-          elif command -v zypper >/dev/null; then sudo zypper refresh && sudo zypper update
-          else echo "No supported package manager found (apt, dnf, pacman, zypper)"; exit 1
+          root=sudo; command -v sudo >/dev/null || root=doas
+          if command -v apt-get >/dev/null; then $root apt-get update && $root apt-get upgrade
+          elif command -v dnf >/dev/null; then $root dnf upgrade --refresh
+          elif command -v pacman >/dev/null; then $root pacman -Syu
+          elif command -v zypper >/dev/null; then $root zypper refresh && $root zypper update
+          elif command -v apk >/dev/null; then $root apk update && $root apk upgrade
+          elif command -v xbps-install >/dev/null; then $root xbps-install -Su
+          elif command -v nixos-rebuild >/dev/null; then
+            if [ -f /etc/nixos/flake.nix ]; then cd /etc/nixos && $root nix flake update && $root nixos-rebuild switch
+            else $root nixos-rebuild switch --upgrade
+            fi
+          else echo "No supported package manager found (apt, dnf, pacman, zypper, apk, xbps, nixos-rebuild)"; exit 1
           fi
       - name: Empty trash
         cmd: |

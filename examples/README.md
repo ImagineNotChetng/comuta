@@ -10,7 +10,7 @@ Or copy it somewhere and adapt it. Commands run in the workspace file's folder.
 
 | File | For | Highlights |
 |---|---|---|
-| [`starter-linux.yaml`](../src/comuta/starter-linux.yaml) | Every Linux desktop. It ships with comuta: `comuta --setup` copies it to `~/.config/comuta/commands.yaml`. | Disk and memory, network with an Internet status dot, files, system update for apt/dnf/pacman/zypper, emptying the trash |
+| [`starter-linux.yaml`](../src/comuta/starter-linux.yaml) | Every Linux desktop. It ships with comuta: `comuta --setup` copies it to `~/.config/comuta/commands.yaml`. | Disk and memory, network with an Internet status dot, files, system update for apt/dnf/pacman/zypper/apk/xbps and NixOS, emptying the trash |
 | [`starter-macos.yaml`](../src/comuta/starter-macos.yaml) | macOS. `comuta --setup` uses it on a Mac. | The same with macOS tools: Finder and Homebrew updates |
 | [`system-admin.yaml`](system-admin.yaml) | Servers and workstations | Failed services, error logs, a web server (nginx) with status and config test, kernel log, reboot and shutdown with confirmation |
 | [`docker.yaml`](docker.yaml) | A Docker Compose project. Put it next to `compose.yaml`. | Up, down, logs, rebuild steps, shell into a container, prune |
