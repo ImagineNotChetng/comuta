@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-14
+
 ### Added
 - Command panel built from a YAML workspace file, with groups, mouse and keyboard control.
 - Run modes `terminal`, `background`, `detach` and `window`.
@@ -21,3 +23,6 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - `scripts/install.sh` / `uninstall.sh --purge`, packaging for `uv tool` / `pipx`, and `--check` / `--version`.
 - Linux support. Experimental macOS support (BSD `script`, Terminal.app).
 - Released under the MIT License.
+
+[Unreleased]: https://github.com/musaburak/comuta/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/musaburak/comuta/releases/tag/v0.1.0
