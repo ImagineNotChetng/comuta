@@ -44,15 +44,28 @@ that text becomes the release notes.
    scripts/release.sh 0.2.0
    ```
 
-3. Check the commit (`git show`). Then push the branch and the tag:
+3. Check the commit (`git show`). Push the branch first:
 
    ```bash
-   git push origin main v0.2.0
+   git push origin main
+   ```
+
+   Wait for its CI run (`gh run watch`). It is the only one that runs the macOS
+   tests for this commit; if no macOS runner was free, rerun that job
+   (`gh run rerun RUN_ID --failed`) or accept that macOS was not tested.
+
+4. Push the tag:
+
+   ```bash
+   git push origin v0.2.0
    ```
 
 Pushing the tag starts the [release workflow](../.github/workflows/release.yml):
 
-1. It runs the full test suite.
+1. It runs the test suite on Linux, the lint and the install script checks.
+   The macOS tests are left out: they already ran when the release commit was
+   pushed to `main` (step 3), and a busy macOS runner pool must not hold up
+   the release.
 2. It checks that the tag matches `__version__`.
 3. It points the relative links and images of the README at GitHub, at the
    release tag, so they work on the PyPI page. This happens only in the

@@ -12,6 +12,10 @@ permissions:
 jobs:
   test:
     uses: ./.github/workflows/ci.yml
+    with:
+      # The release commit was tested on macOS when it was pushed to main; a
+      # busy macOS runner pool must not hold up or fail the release.
+      macos: false
 
   build:
     name: Build

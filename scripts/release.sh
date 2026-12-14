@@ -69,9 +69,15 @@ say "Created commit and tag v$VERSION:"
 git --no-pager log -1 --stat --format='  %h %s'
 cat <<MSG
 
-Check the changes, then publish:
+Check the changes, then push main and wait for its CI run (it is the
+only one that tests this commit on macOS):
 
-    git push origin main v$VERSION
+    git push origin main
+    gh run watch
+
+Then publish:
+
+    git push origin v$VERSION
 
 To undo before pushing:
 
