@@ -1,7 +1,9 @@
 """The main screen: running commands, jobs, keys and mouse."""
 from __future__ import annotations
 
-import comuta.app as cp
+from comuta.ui import dialogs
+from comuta.ui import app as ui_app
+from comuta.ui import widgets
 from conftest import run
 
 DEMO = """\
@@ -23,12 +25,12 @@ groups:
 
 
 def items_of(app):
-    return {i.command.name: i for i in app.query(cp.CommandItem)}
+    return {i.command.name: i for i in app.query(widgets.CommandItem)}
 
 
 def focused(app) -> str:
     f = app.focused
-    return type(f).__name__ + (f"({f.command.name})" if isinstance(f, cp.CommandItem) else "")
+    return type(f).__name__ + (f"({f.command.name})" if isinstance(f, widgets.CommandItem) else "")
 
 
 def kill_key_active(app) -> bool:
@@ -40,7 +42,7 @@ def test_commands_jobs_marking_filter_and_reload(workspace, registry):
     path = workspace(DEMO)
 
     async def body():
-        app = cp.Comuta(registry, path)
+        app = ui_app.Comuta(registry, path)
         async with app.run_test(size=(120, 40)) as pilot:
             await pilot.pause(1.5)
             items = items_of(app)
@@ -102,10 +104,10 @@ def test_commands_jobs_marking_filter_and_reload(workspace, registry):
             # Hot reload: a broken file keeps the old buttons, a valid one replaces them.
             path.write_text("groups: [{name: X, buttons: [{name: bad}]}]")
             await pilot.pause(2.5)
-            assert len(list(app.query(cp.CommandItem))) == 8
+            assert len(list(app.query(widgets.CommandItem))) == 8
             path.write_text("groups: [{name: X, buttons: [{name: Only, cmd: 'true'}]}]")
             await pilot.pause(2.5)
-            assert [i.command.name for i in app.query(cp.CommandItem)] == ["Only"]
+            assert [i.command.name for i in app.query(widgets.CommandItem)] == ["Only"]
 
     run(body())
 
@@ -123,7 +125,7 @@ def test_tab_cycles_panels_and_clicks_focus_them(workspace, registry):
     )
 
     async def body():
-        app = cp.Comuta(registry, path)
+        app = ui_app.Comuta(registry, path)
         async with app.run_test(size=(110, 34)) as pilot:
             await pilot.pause(1)
             items = items_of(app)
@@ -163,7 +165,7 @@ def test_tab_cycles_panels_and_clicks_focus_them(workspace, registry):
             await pilot.click("#log")
             await pilot.pause(0.2)
             assert focused(app) == "OutputLog"
-            await pilot.click(list(app.query(cp.JobItem))[0])
+            await pilot.click(list(app.query(widgets.JobItem))[0])
             await pilot.pause(0.2)
             assert focused(app) == "JobList" and app.shown_job.name == "B"
             await pilot.click(".group")
@@ -174,7 +176,7 @@ def test_tab_cycles_panels_and_clicks_focus_them(workspace, registry):
             await pilot.click(items["C"])
             await pilot.pause(0.3)
             await pilot.press("tab")
-            assert isinstance(app.screen, cp.ConfirmScreen)
+            assert isinstance(app.screen, dialogs.ConfirmScreen)
             await pilot.press("n")
 
     run(body())
@@ -192,7 +194,7 @@ def test_kill_key_only_in_jobs_panel_for_a_running_job(workspace, registry):
     )
 
     async def body():
-        app = cp.Comuta(registry, path)
+        app = ui_app.Comuta(registry, path)
         async with app.run_test(size=(140, 34)) as pilot:
             await pilot.pause(1)
             items = items_of(app)
@@ -231,7 +233,7 @@ def test_left_panel_fits_the_longest_button(workspace, registry):
     )
 
     async def body():
-        app = cp.Comuta(registry, path)
+        app = ui_app.Comuta(registry, path)
         async with app.run_test(size=(140, 34)) as pilot:
             await pilot.pause(1)
             width = app.query_one("#left").size.width

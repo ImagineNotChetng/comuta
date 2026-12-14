@@ -9,7 +9,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-APP="src/comuta/app.py"
+VERSION_FILE="src/comuta/__init__.py"
 REPO_URL="https://github.com/musaburak/comuta"
 
 die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
@@ -27,7 +27,7 @@ cd "$ROOT"
 [ "$(git branch --show-current)" = "main" ] || die "releases are made from the main branch"
 git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null && die "tag v$VERSION already exists"
 
-CURRENT=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' "$APP")
+CURRENT=$(sed -n 's/^__version__ = "\(.*\)"$/\1/p' "$VERSION_FILE")
 say "Current version: $CURRENT -> new version: $VERSION"
 
 python3 - "$VERSION" "$REPO_URL" <<'PY'
@@ -53,16 +53,16 @@ for i, v in enumerate(versions):
     links.append(f"[{v}]: {url}/compare/v{older[0]}...v{v}" if older else f"[{v}]: {url}/releases/tag/v{v}")
 log += "\n".join(links) + "\n"
 
-app_file = "src/comuta/app.py"
-app, n = re.subn(r'^__version__ = ".*"$', f'__version__ = "{version}"', open(app_file).read(), count=1, flags=re.M)
+version_file = "src/comuta/__init__.py"
+app, n = re.subn(r'^__version__ = ".*"$', f'__version__ = "{version}"', open(version_file).read(), count=1, flags=re.M)
 if n != 1:
-    sys.exit("error: __version__ not found in " + app_file)
+    sys.exit("error: __version__ not found in " + version_file)
 
 open(log_file, "w").write(log)
-open(app_file, "w").write(app)
+open(version_file, "w").write(app)
 PY
 
-git add "$APP" CHANGELOG.md
+git add "$VERSION_FILE" CHANGELOG.md
 git commit -q -m "Release v$VERSION"
 git tag -a "v$VERSION" -m "comuta v$VERSION"
 say "Created commit and tag v$VERSION:"

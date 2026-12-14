@@ -21,7 +21,9 @@ os.environ["SHELL"] = "/bin/bash"
 
 import pytest  # noqa: E402
 
-import comuta.app as cp  # noqa: E402
+from comuta import paths  # noqa: E402
+from comuta import registry as comuta_registry  # noqa: E402
+from comuta import terminals  # noqa: E402
 
 STUB_TERMINAL = """#!/bin/sh
 # Fake terminal emulator: record argv, then run the command without a tty
@@ -40,14 +42,14 @@ def run(coro) -> None:
 @pytest.fixture(autouse=True)
 def isolated(tmp_path, monkeypatch):
     """Per-test folders for logs and the launch folder."""
-    monkeypatch.setattr(cp, "LOG_DIR", tmp_path / "logs")
-    monkeypatch.setattr(cp, "LAUNCH_DIR", tmp_path)
+    monkeypatch.setattr(paths, "LOG_DIR", tmp_path / "logs")
+    monkeypatch.setattr(paths, "LAUNCH_DIR", tmp_path)
     yield
 
 
 @pytest.fixture
 def registry(tmp_path):
-    return cp.Registry(tmp_path / "trust.yaml", tmp_path / "recent.yaml")
+    return comuta_registry.Registry(tmp_path / "trust.yaml", tmp_path / "recent.yaml")
 
 
 @pytest.fixture
@@ -95,7 +97,7 @@ def wsroot(tmp_path, monkeypatch):
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(textwrap.dedent(text))
     (root / "alpha/sub").mkdir()
-    monkeypatch.setattr(cp, "LAUNCH_DIR", root)
+    monkeypatch.setattr(paths, "LAUNCH_DIR", root)
     return root
 
 
@@ -110,6 +112,6 @@ def stub_terminal(tmp_path, monkeypatch):
     out = tmp_path / "term"
     monkeypatch.setenv("PATH", f"{bindir}{os.pathsep}{os.environ['PATH']}")
     monkeypatch.setenv("STUB_OUT", str(out))
-    monkeypatch.setattr(cp, "LINUX_TERMINALS", [["fake-term"]])
-    monkeypatch.setattr(cp, "MAC_TERMINALS", [["fake-term"]])
+    monkeypatch.setattr(terminals, "LINUX_TERMINALS", [["fake-term"]])
+    monkeypatch.setattr(terminals, "MAC_TERMINALS", [["fake-term"]])
     return out

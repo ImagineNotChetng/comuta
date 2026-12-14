@@ -40,10 +40,10 @@ comuta = "comuta:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-comuta = ["starter-linux.yaml", "starter-macos.yaml"]
+comuta = ["starters/*.yaml"]
 
 [tool.setuptools.dynamic]
-version = { attr = "comuta.app.__version__" }
+version = { attr = "comuta.__version__" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

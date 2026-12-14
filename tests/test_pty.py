@@ -162,13 +162,13 @@ ASK = {
 @pytest.mark.parametrize("shell", sorted(ASK), ids=lambda s: s.rsplit("/", 1)[-1])
 def test_shell_gets_input_without_comuta(shell, recorded, tmp_path):
     """The terminal-mode command line alone, without comuta: does input reach `read`?"""
-    import comuta.app as cp
+    from comuta import terminals
 
     if not os.path.exists(shell):
         pytest.skip(f"{shell} is not installed")
     script = ASK[shell]
     if recorded:
-        argv = cp.terminal_argv(shell, script, tmp_path / "rec.typescript")
+        argv = terminals.terminal_argv(shell, script, tmp_path / "rec.typescript")
         argv[0] = shutil.which(argv[0]) or argv[0]
     else:
         argv = [shell, "-i", "-c", script]

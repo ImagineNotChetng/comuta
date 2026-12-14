@@ -20,7 +20,7 @@ what users must do. `1.0.0` marks a stable format.
 Pre-releases add a suffix, for example `0.2.0-rc.1`. They are marked as
 pre-releases on GitHub.
 
-The version is defined in one place: `__version__` in `src/comuta/app.py`.
+The version is defined in one place: `__version__` in `src/comuta/__init__.py`.
 `comuta --version` and the package metadata read it from there.
 
 ## The changelog

@@ -24,7 +24,7 @@ jobs:
           python-version: "3.12"
       - name: Check that the tag matches the version in the code
         run: |
-          version=$(python -c "import re; print(re.search(r'^__version__ = \"(.+)\"', open('src/comuta/app.py').read(), re.M).group(1))")
+          version=$(python -c "import re; print(re.search(r'^__version__ = \"(.+)\"', open('src/comuta/__init__.py').read(), re.M).group(1))")
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
             echo "::error::Tag $GITHUB_REF_NAME does not match __version__ = $version"
             exit 1

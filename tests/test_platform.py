@@ -6,7 +6,9 @@ from pathlib import Path
 
 import pytest
 
-import comuta.app as cp
+from comuta import terminals
+from comuta.ui import app as ui_app
+from comuta.ui import widgets
 from conftest import run
 
 
@@ -19,39 +21,39 @@ from conftest import run
     ],
 )
 def test_terminal_argv_for_each_script_flavor(monkeypatch, flavor, expected):
-    monkeypatch.setattr(cp, "script_flavor", lambda: flavor)
-    assert cp.terminal_argv("/bin/zsh", "echo hi", Path("/x/t.ts")) == expected
+    monkeypatch.setattr(terminals, "script_flavor", lambda: flavor)
+    assert terminals.terminal_argv("/bin/zsh", "echo hi", Path("/x/t.ts")) == expected
 
 
 def test_detect_terminal_picks_the_first_installed(stub_terminal, monkeypatch):
-    monkeypatch.setattr(cp, "IS_MAC", False)
-    monkeypatch.setattr(cp, "LINUX_TERMINALS", [["no-such-term", "-e"], ["fake-term"]])
-    assert cp.detect_terminal() == ["fake-term"]
-    monkeypatch.setattr(cp, "LINUX_TERMINALS", [["no-such-term"]])
-    assert cp.detect_terminal() is None
+    monkeypatch.setattr(terminals, "IS_MAC", False)
+    monkeypatch.setattr(terminals, "LINUX_TERMINALS", [["no-such-term", "-e"], ["fake-term"]])
+    assert terminals.detect_terminal() == ["fake-term"]
+    monkeypatch.setattr(terminals, "LINUX_TERMINALS", [["no-such-term"]])
+    assert terminals.detect_terminal() is None
     with pytest.raises(LookupError):
-        cp.window_argv(None, "/bin/bash", "true", None, Path("/x/w.command"))
+        terminals.window_argv(None, "/bin/bash", "true", None, Path("/x/w.command"))
 
 
 def test_macos_falls_back_to_terminal_app(tmp_path, monkeypatch):
-    monkeypatch.setattr(cp, "IS_MAC", True)
-    monkeypatch.setattr(cp, "MAC_TERMINALS", [["no-such-term"]])
+    monkeypatch.setattr(terminals, "IS_MAC", True)
+    monkeypatch.setattr(terminals, "MAC_TERMINALS", [["no-such-term"]])
     command_file = tmp_path / "w.command"
-    argv = cp.window_argv(None, "/bin/bash", "echo from-mac-window; pwd", str(tmp_path), command_file)
+    argv = terminals.window_argv(None, "/bin/bash", "echo from-mac-window; pwd", str(tmp_path), command_file)
     assert argv[:3] == ["open", "-a", "Terminal"]
     out = subprocess.run(["sh", str(command_file)], input="\n", capture_output=True, text=True, timeout=10)
     assert "from-mac-window" in out.stdout and str(tmp_path) in out.stdout and "[exit 0]" in out.stdout
 
 
 def test_window_mode_runs_in_a_terminal_and_keeps_it_open(workspace, registry, stub_terminal, monkeypatch):
-    monkeypatch.setattr(cp, "IS_MAC", False)
+    monkeypatch.setattr(terminals, "IS_MAC", False)
     path = workspace("groups: [{name: W, buttons: [{name: Win, mode: window, cmd: 'echo in-window; exit 5'}]}]")
 
     async def body():
-        app = cp.Comuta(registry, path)
+        app = ui_app.Comuta(registry, path)
         async with app.run_test() as pilot:
             await pilot.pause(0.8)
-            await pilot.click(cp.CommandItem)
+            await pilot.click(widgets.CommandItem)
             await pilot.pause(2)
             assert app.jobs[0].state == "launched"
 

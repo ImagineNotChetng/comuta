@@ -5,7 +5,10 @@ import os
 import sys
 from pathlib import Path
 
-import comuta.app as cp
+from comuta import config as comuta_config
+from comuta import paths
+from comuta.ui import app as ui_app
+from comuta.ui import widgets
 from conftest import run
 
 
@@ -14,7 +17,7 @@ def screen_name(app) -> str:
 
 
 def names(app) -> list[str]:
-    return [i.command.name for i in app.query(cp.CommandItem)]
+    return [i.command.name for i in app.query(widgets.CommandItem)]
 
 
 def test_picker_switching_trust_and_new_window(wsroot, registry, stub_terminal, monkeypatch):
@@ -26,7 +29,7 @@ def test_picker_switching_trust_and_new_window(wsroot, registry, stub_terminal, 
     registry.touch(alpha)
 
     async def body():
-        app = cp.Comuta(registry, None)
+        app = ui_app.Comuta(registry, None)
         async with app.run_test(size=(130, 40)) as pilot:
             await pilot.pause(0.8)
             assert screen_name(app) == "PickerScreen"
@@ -35,7 +38,7 @@ def test_picker_switching_trust_and_new_window(wsroot, registry, stub_terminal, 
             assert app.config.name == "Alpha"
 
             # Commands run in the workspace folder unless cwd is set.
-            items = {i.command.name: i for i in app.query(cp.CommandItem)}
+            items = {i.command.name: i for i in app.query(widgets.CommandItem)}
             await pilot.click(items["Where"])
             await pilot.pause(0.6)
             await pilot.click(items["Sub"])
@@ -90,7 +93,7 @@ def test_picker_switching_trust_and_new_window(wsroot, registry, stub_terminal, 
             # Restricted mode: no status checks, every command asks first.
             await pilot.pause(0.5)
             assert not (beta.parent / "status-ran").exists()
-            await pilot.click(cp.CommandItem)
+            await pilot.click(widgets.CommandItem)
             await pilot.pause(0.3)
             assert screen_name(app) == "ConfirmScreen"
             await pilot.press("n")
@@ -119,7 +122,7 @@ def test_picker_switching_trust_and_new_window(wsroot, registry, stub_terminal, 
             argv = Path(f"{stub_terminal}.argv").read_text().split("\n")
             assert argv[:4] == [sys.executable, "-m", "comuta", str(gamma)]
             assert app.config.name == "tools" and registry.trusted(gamma) is True
-            assert cp.load_config(gamma).commands  # the template is a valid workspace
+            assert comuta_config.load_config(gamma).commands  # the template is a valid workspace
 
             # Recent list: newest first, Ctrl+D forgets an entry.
             await pilot.press("w")
@@ -153,11 +156,11 @@ def labels(tree) -> list[str]:
 
 
 def test_browse_tab(wsroot, registry, monkeypatch):
-    monkeypatch.setattr(cp, "LAUNCH_DIR", wsroot / "beta")
+    monkeypatch.setattr(paths, "LAUNCH_DIR", wsroot / "beta")
     registry.set_trusted((wsroot / "alpha/comuta.yaml").resolve(), True)
 
     async def body():
-        app = cp.Comuta(registry, None)
+        app = ui_app.Comuta(registry, None)
         async with app.run_test(size=(120, 36)) as pilot:
             await pilot.pause(0.8)
             await pilot.press("ctrl+b")
@@ -200,7 +203,7 @@ def test_browse_tab(wsroot, registry, monkeypatch):
 
 def test_escape_in_startup_picker_quits(wsroot, registry):
     async def body():
-        app = cp.Comuta(registry, None)
+        app = ui_app.Comuta(registry, None)
         async with app.run_test() as pilot:
             await pilot.pause(0.5)
             await pilot.press("escape")
@@ -217,10 +220,10 @@ def test_quit_with_running_job_asks_and_kills_the_process_group(wsroot, registry
 
     async def body():
         nonlocal pid
-        app = cp.Comuta(registry, alpha)
+        app = ui_app.Comuta(registry, alpha)
         async with app.run_test(size=(120, 34)) as pilot:
             await pilot.pause(0.8)
-            items = {i.command.name: i for i in app.query(cp.CommandItem)}
+            items = {i.command.name: i for i in app.query(widgets.CommandItem)}
             await pilot.click(items["Long"])
             await pilot.pause(0.4)
             pid = app.jobs[-1].proc.pid

@@ -14,18 +14,45 @@ Open an issue and include:
 ## Project layout
 
 ```
-src/comuta/        the application (app.py) and package entry points
+src/comuta/          the package, see "Code layout" below
 tests/               pytest test suite
 scripts/             install.sh, uninstall.sh and release.sh
 examples/            ready-to-use workspaces
 docs/                user documentation and screenshots
 .github/workflows/   CI (tests on Linux and macOS) and the release workflow
-pyproject.toml       packaging metadata (version comes from src/comuta/app.py)
+pyproject.toml       packaging metadata (version comes from src/comuta/__init__.py)
 ```
+
+## Code layout
+
+Each module has one job, so you (or an AI assistant) only need to read the
+part you change:
+
+```
+src/comuta/
+  __init__.py        __version__ and main
+  paths.py           where comuta keeps its files (XDG), tilde() and ago()
+  config.py          workspace files: Command, Config, load_config
+  registry.py        trust decisions and recent workspaces, and their migrations
+  terminals.py       terminals for new windows, the script recorder, command lines
+  ui/app.py          the application: main window and running commands
+  ui/widgets.py      commands, jobs and output widgets
+  ui/dialogs.py      confirm and choice dialogs
+  ui/picker.py       the workspace picker
+  cli/__init__.py    command line parsing
+  cli/check.py       comuta --check
+  cli/setup.py       comuta --setup
+  cli/purge.py       comuta --purge
+  starters/          the starter workspaces for Linux and macOS
+```
+
+Other modules read the paths and terminal settings as `paths.LOG_DIR` or
+`terminals.IS_MAC`, never `from .paths import LOG_DIR`. That way the tests can
+point them somewhere else with `monkeypatch`.
 
 ## Development setup
 
-comuta is a Python package in `src/comuta/` (the app lives in `app.py`), built on
+comuta is a Python package in `src/comuta/`, built on
 [Textual](https://textual.textualize.io/).
 
 ```bash
@@ -61,7 +88,7 @@ uv pip install textual-dev
 ```
 
 ```bash
-.venv/bin/textual run --dev src/comuta/app.py
+.venv/bin/textual run --dev -c .venv/bin/comuta
 ```
 
 ## Guidelines

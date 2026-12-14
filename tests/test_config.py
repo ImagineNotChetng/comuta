@@ -9,10 +9,12 @@ from pathlib import Path
 import pytest
 
 import comuta
-import comuta.app as cp
+from comuta.cli import setup as cli_setup
+from comuta import config as comuta_config
+from comuta import registry as comuta_registry
 
 REPO = Path(__file__).resolve().parent.parent
-EXAMPLES = sorted((REPO / "examples").glob("*.yaml")) + sorted((REPO / "src/comuta").glob("starter-*.yaml"))
+EXAMPLES = sorted((REPO / "examples").glob("*.yaml")) + sorted((REPO / "src/comuta/starters").glob("*.yaml"))
 
 
 def test_load_config_reads_groups_settings_and_modes(workspace):
@@ -28,7 +30,7 @@ def test_load_config_reads_groups_settings_and_modes(workspace):
               - {name: Three, parallel: ["x", "y"], mode: detach, status: "true"}
         """
     )
-    config = cp.load_config(path)
+    config = comuta_config.load_config(path)
     assert config.name == "Demo"
     assert (config.shell, config.terminal, config.status_interval) == ("/bin/sh", "xterm -e", 3.0)
     one, two, three = config.commands
@@ -51,25 +53,25 @@ def test_load_config_reads_groups_settings_and_modes(workspace):
     ],
 )
 def test_load_config_rejects_invalid_files(workspace, text, message):
-    with pytest.raises(cp.ConfigError, match=message):
-        cp.load_config(workspace(text))
+    with pytest.raises(comuta_config.ConfigError, match=message):
+        comuta_config.load_config(workspace(text))
 
 
 def test_workspace_name_falls_back_to_folder_or_file_name(tmp_path):
-    assert cp.workspace_name(tmp_path / "proj/comuta.yaml") == "proj"
-    assert cp.workspace_name(tmp_path / "proj/tools.yaml") == "tools"
-    assert cp.workspace_name(tmp_path / "proj/tools.yaml", "Named") == "Named"
+    assert comuta_config.workspace_name(tmp_path / "proj/comuta.yaml") == "proj"
+    assert comuta_config.workspace_name(tmp_path / "proj/tools.yaml") == "tools"
+    assert comuta_config.workspace_name(tmp_path / "proj/tools.yaml", "Named") == "Named"
 
 
 def test_probe_workspace_recognises_only_comuta_files(wsroot):
-    assert cp.probe_workspace(wsroot / "alpha/comuta.yaml") == "Alpha"
-    assert cp.probe_workspace(wsroot / "beta/deep/tools.yaml") == "tools"
-    assert cp.probe_workspace(wsroot / "other/notes.yaml") is None
-    assert cp.probe_workspace(wsroot / "missing.yaml") is None
+    assert comuta_config.probe_workspace(wsroot / "alpha/comuta.yaml") == "Alpha"
+    assert comuta_config.probe_workspace(wsroot / "beta/deep/tools.yaml") == "tools"
+    assert comuta_config.probe_workspace(wsroot / "other/notes.yaml") is None
+    assert comuta_config.probe_workspace(wsroot / "missing.yaml") is None
 
 
 def test_registry_remembers_trust_and_orders_by_last_use(tmp_path):
-    reg = cp.Registry(tmp_path / "reg.yaml")
+    reg = comuta_registry.Registry(tmp_path / "reg.yaml")
     a, b = tmp_path / "a.yaml", tmp_path / "b.yaml"
     assert not reg.exists() and reg.trusted(a) is None
     reg.set_trusted(a, True)
@@ -79,12 +81,12 @@ def test_registry_remembers_trust_and_orders_by_last_use(tmp_path):
     assert reg.trusted(a) is True and reg.trusted(b) is False
     assert [e.path for e in reg.entries()] == [b, a]
     reg.forget(b)
-    assert [e.path for e in cp.Registry(tmp_path / "reg.yaml").entries()] == [a]
+    assert [e.path for e in comuta_registry.Registry(tmp_path / "reg.yaml").entries()] == [a]
 
 
 def test_registry_ignores_a_broken_file(tmp_path):
     (tmp_path / "reg.yaml").write_text("workspaces: [unclosed")
-    assert cp.Registry(tmp_path / "reg.yaml").entries() == []
+    assert comuta_registry.Registry(tmp_path / "reg.yaml").entries() == []
 
 
 def _cli(*args: str) -> subprocess.CompletedProcess:
@@ -122,13 +124,13 @@ def test_settings_move_from_the_old_name(tmp_path):
         f"- path: {elsewhere}\n  trusted: false\n  last_used: 3\n"
     )
 
-    assert cp.migrate_legacy_config(old, new)
+    assert comuta_registry.migrate_legacy_config(old, new)
     assert not old.exists() and (new / "commands.yaml").is_file()
-    moved = cp.Registry(new / "trust.yaml", tmp_path / "state/recent.yaml")
-    assert cp.migrate_registry(new / "workspaces.yaml", moved)
+    moved = comuta_registry.Registry(new / "trust.yaml", tmp_path / "state/recent.yaml")
+    assert comuta_registry.migrate_registry(new / "workspaces.yaml", moved)
     assert moved.trusted((new / "commands.yaml").resolve()) is True
     assert moved.trusted(elsewhere) is False  # workspaces outside the folder are unchanged
-    assert not cp.migrate_legacy_config(old, new)  # only once
+    assert not comuta_registry.migrate_legacy_config(old, new)  # only once
 
 
 def test_registry_file_is_split_into_trust_and_recent(tmp_path):
@@ -140,15 +142,15 @@ def test_registry_file_is_split_into_trust_and_recent(tmp_path):
         "- {path: /w/old.yaml, trusted: false, last_used: 100}\n"
         "- {path: /w/unasked.yaml, trusted: null, last_used: 50}\n"
     )
-    reg = cp.Registry(tmp_path / "config/trust.yaml", tmp_path / "state/recent.yaml")
+    reg = comuta_registry.Registry(tmp_path / "config/trust.yaml", tmp_path / "state/recent.yaml")
 
-    assert cp.migrate_registry(old, reg)
+    assert comuta_registry.migrate_registry(old, reg)
     assert not old.exists()
     assert [(str(e.path), e.trusted, e.last_used) for e in reg.entries()] == [
         ("/w/new.yaml", True, 200), ("/w/old.yaml", False, 100), ("/w/unasked.yaml", None, 50)]
     assert "last_used" not in reg.trust_file.read_text()  # settings and state are apart
     assert "trusted" not in reg.recent_file.read_text()
-    assert not cp.migrate_registry(old, reg)  # only once
+    assert not comuta_registry.migrate_registry(old, reg)  # only once
 
 
 def test_forget_drops_recent_entry_and_trust(registry):
@@ -175,7 +177,7 @@ def test_setup_creates_starter_and_menu_entry_once(tmp_path):
     out = _cli_in(tmp_path, "--setup")
     assert out.returncode == 0, out.stderr
     starter = tmp_path / "config/comuta/commands.yaml"
-    assert starter.read_text() == cp.starter_text()
+    assert starter.read_text() == cli_setup.starter_text()
     assert 'OK, workspace "My computer"' in _cli_in(tmp_path, "--check").stdout
     assert "trust:             trusted" in _cli_in(tmp_path, "--check").stdout
     if sys.platform != "darwin":
@@ -193,10 +195,10 @@ def test_menu_entry_starts_the_command_comuta_was_started_as(tmp_path, monkeypat
     exe.write_text("#!/bin/sh\n")
     exe.chmod(0o755)
     monkeypatch.setattr(sys, "argv", [str(exe)])
-    assert cp.own_command() == [str(exe)]
-    assert cp.desktop_quote(str(exe)) == f'"{exe}"'
+    assert cli_setup.own_command() == [str(exe)]
+    assert cli_setup.desktop_quote(str(exe)) == f'"{exe}"'
     monkeypatch.setattr(sys, "argv", ["/x/comuta/__main__.py"])
-    assert cp.own_command() == [sys.executable, "-m", "comuta"]
+    assert cli_setup.own_command() == [sys.executable, "-m", "comuta"]
 
 
 def test_purge_deletes_what_comuta_created_and_asks_first(tmp_path):
@@ -218,12 +220,12 @@ def test_purge_deletes_what_comuta_created_and_asks_first(tmp_path):
 
 
 def test_starter_ships_with_the_package_for_each_system():
-    linux, mac = cp.starter_text(mac=False), cp.starter_text(mac=True)
+    linux, mac = cli_setup.starter_text(mac=False), cli_setup.starter_text(mac=True)
     assert "name: My computer" in linux and "name: My computer" in mac
     assert "journalctl" in linux and "journalctl" not in mac
     assert "log stream" in mac and "log stream" not in linux
-    assert cp.starter_text() == (mac if sys.platform == "darwin" else linux)
+    assert cli_setup.starter_text() == (mac if sys.platform == "darwin" else linux)
 
 
 def test_old_workspace_file_name_still_names_the_workspace(tmp_path):
-    assert cp.workspace_name(tmp_path / "proj/cmdpanel.yaml") == "proj"
+    assert comuta_config.workspace_name(tmp_path / "proj/cmdpanel.yaml") == "proj"
