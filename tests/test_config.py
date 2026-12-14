@@ -50,11 +50,98 @@ def test_load_config_reads_groups_settings_and_modes(workspace):
         ("groups: [{name: G, buttons: [{name: A, steps: [1, 2]}]}]", "list of strings"),
         ("- just a list", "top level"),
         ("groups: [unclosed", "YAML syntax error"),
+        ("", "file is empty"),
+        ("name: X", "no 'groups:'"),
+        ("groups: {name: G}", "must be a list of groups"),
+        ("groups: [{name: G, buttons: [{name: A, cmd: x, confirm: please}]}]", "true or false"),
+        ("groups: [{name: G, buttons: [{name: A, cmd: [x, y]}]}]", "must be text, not a list"),
+        ("settings: {status_interval: soon}\ngroups: [{name: G, buttons: [{name: A, cmd: x}]}]", "status_interval"),
+        ("groups: [{name: G, buttons: [{name: A, cmd: x, cmd: y}]}]", "appears twice"),
     ],
 )
 def test_load_config_rejects_invalid_files(workspace, text, message):
     with pytest.raises(comuta_config.ConfigError, match=message):
         comuta_config.load_config(workspace(text))
+
+
+@pytest.mark.parametrize(
+    "line, message",
+    [
+        ("  - {name: A, cmd: x, confim: true}", "'A': unknown key 'confim' (did you mean 'confirm'?)"),
+        ("  - {name: A, cmd: x, stauts: up}", "did you mean 'status'?"),
+        ("  - {name: A, cmd: x, mod: background}", "did you mean 'mode'?"),
+        ("  - {name: A, cmd: x, buttons: []}", "'buttons' belongs in a group"),
+        ("  - {name: A, cmd: x, colour: red}", "known keys here: name, cmd, steps"),
+    ],
+)
+def test_unknown_keys_are_errors_with_a_hint(workspace, line, message):
+    path = workspace("groups:\n- name: G\n  buttons:\n" + line + "\n")
+    config, problems = comuta_config.check_config(path)
+    assert config is None
+    assert [(p.line, p.error) for p in problems] == [(4, True)]
+    assert message in problems[0].message
+
+
+def test_every_problem_is_reported_with_its_line(workspace):
+    path = workspace(
+        """\
+        name: Demo
+        setings: {shell: /bin/zsh}
+        groups:
+          - name: Deploy
+            mode: background
+            buttons:
+              - name: Wipe
+                cmd: rm -rf /tmp/x
+                confim: true
+              - name: Lint
+                steps: make lint
+        """
+    )
+    config, problems = comuta_config.check_config(path)
+    assert config is None
+    assert [(p.line, p.error) for p in problems] == [(2, True), (5, True), (9, True), (11, True)]
+    assert "group 'Deploy': unknown key 'mode' ('mode' belongs in a button)" in problems[1].message
+    with pytest.raises(comuta_config.ConfigError, match=r"line 2: .*setings.*\(and 3 more - run comuta --check"):
+        comuta_config.load_config(path)
+
+
+def test_warnings_do_not_stop_a_workspace_from_loading(workspace):
+    path = workspace(
+        """\
+        groups:
+          - name: G
+            buttons:
+              - {name: A, cmd: x, cwd: missing-folder}
+              - {name: A, cmd: y}
+          - name: Empty
+        """
+    )
+    config, problems = comuta_config.check_config(path)
+    assert config is not None and len(config.commands) == 2
+    assert [(p.line, p.error) for p in problems] == [(4, False), (5, False), (6, False)]
+    assert "folder 'missing-folder' does not exist" in problems[0].message
+    assert "same name (line 4)" in problems[1].message and "no buttons" in problems[2].message
+    assert comuta_config.load_config(path).commands[0].cwd == "missing-folder"
+
+
+def test_check_takes_several_files_and_fails_if_any_is_broken(tmp_path):
+    good, bad = tmp_path / "good.yaml", tmp_path / "bad.yaml"
+    good.write_text("groups: [{name: G, buttons: [{name: A, cmd: 'true'}]}]\n")
+    bad.write_text("groups:\n- name: G\n  buttons:\n  - {name: A, cmd: x, confim: true}\n")
+    out = _cli_in(tmp_path, "--check", str(good), str(bad))
+    assert out.returncode == 1
+    assert f"{good}: OK, workspace" in out.stdout
+    assert f"{bad}:4: error: 'A': unknown key 'confim'" in out.stdout
+    assert f"{bad}: 1 error - comuta will not load this file" in out.stdout
+    assert "trust:" not in out.stdout  # the environment is shown only for a single file
+    assert _cli_in(tmp_path, "--check", str(good)).returncode == 0
+    assert _cli_in(tmp_path, "--check", str(tmp_path / "missing.yaml")).returncode == 1
+
+
+def test_only_check_takes_several_files(tmp_path):
+    out = _cli_in(tmp_path, str(tmp_path / "a.yaml"), str(tmp_path / "b.yaml"))
+    assert out.returncode == 2 and "one workspace at a time" in out.stderr
 
 
 def test_workspace_name_falls_back_to_folder_or_file_name(tmp_path):

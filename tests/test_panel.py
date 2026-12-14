@@ -105,6 +105,9 @@ def test_commands_jobs_marking_filter_and_reload(workspace, registry):
             path.write_text("groups: [{name: X, buttons: [{name: bad}]}]")
             await pilot.pause(2.5)
             assert len(list(app.query(widgets.CommandItem))) == 8
+            path.write_text("groups: [{name: X, buttons: [{name: Wipe, cmd: 'true', confim: true}]}]")  # a typo
+            await pilot.pause(2.5)
+            assert len(list(app.query(widgets.CommandItem))) == 8
             path.write_text("groups: [{name: X, buttons: [{name: Only, cmd: 'true'}]}]")
             await pilot.pause(2.5)
             assert [i.command.name for i in app.query(widgets.CommandItem)] == ["Only"]

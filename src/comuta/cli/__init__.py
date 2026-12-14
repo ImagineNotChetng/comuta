@@ -19,9 +19,10 @@ def main() -> None:
         description="Keyboard-driven command launcher for the terminal.",
         epilog="Without a workspace file, a picker opens: recent workspaces, search, or create a new one.",
     )
-    parser.add_argument("workspace", nargs="?", type=Path, help="workspace YAML file to open")
+    parser.add_argument("workspace", nargs="*", type=Path, help="workspace YAML file to open (--check takes several)")
     parser.add_argument("-c", "--config", type=Path, help=argparse.SUPPRESS)  # old name of the argument
-    parser.add_argument("--check", action="store_true", help="validate a workspace file and show what comuta will use")
+    parser.add_argument("--check", action="store_true",
+                        help="validate workspace files (every problem, with line numbers) and show what comuta will use")
     parser.add_argument("--setup", action="store_true",
                         help="create the starter workspace and an app menu entry (run it once after installing)")
     parser.add_argument("--purge", action="store_true",
@@ -41,14 +42,15 @@ def main() -> None:
         setup.run(registry)
         return
 
-    workspace: Path | None = args.workspace or args.config
-    if workspace is not None:
-        workspace = workspace.expanduser().resolve()
-        if not workspace.is_file():
-            sys.exit(f"comuta: {tilde(workspace)} not found (run comuta without arguments to create one)")
-
+    given = [p.expanduser() for p in args.workspace + ([args.config] if args.config else [])]
     if args.check:
-        check.run(workspace, registry)
+        check.run(given, registry)  # shown as typed
         return
+    files = [p.resolve() for p in given]
+    if len(files) > 1:
+        parser.error("open one workspace at a time (only --check takes several files)")
+    workspace = files[0] if files else None
+    if workspace is not None and not workspace.is_file():
+        sys.exit(f"comuta: {tilde(workspace)} not found (run comuta without arguments to create one)")
 
     Comuta(registry, workspace).run()

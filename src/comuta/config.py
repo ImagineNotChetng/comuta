@@ -3,6 +3,7 @@
 """Workspace files: the data model, loading and recognizing them."""
 from __future__ import annotations
 
+import difflib
 import os
 import re
 import shlex
@@ -19,7 +20,9 @@ MODE_TAGS = {"terminal": ">_", "background": "bg", "detach": "â†—", "window": "â
 PROBE_MAX_BYTES = 256_000
 
 class ConfigError(Exception):
-    pass
+    def __init__(self, message: str, problems: list[Problem] | None = None) -> None:
+        super().__init__(message)
+        self.problems = problems or []
 
 @dataclass
 class Command:
@@ -76,56 +79,235 @@ def workspace_name(path: Path, declared: str | None = None) -> str:
         return path.parent.name or str(path.parent)
     return path.stem
 
-def _str_list(value, what: str) -> list[str]:
-    if not isinstance(value, list) or not value or not all(isinstance(v, str) for v in value):
-        raise ConfigError(f"{what} must be a non-empty list of strings")
-    return value
+# Every key a workspace file may use, per level. Anything else is reported, so a
+# typo like `confim: true` cannot silently turn a safety feature off.
+TOP_KEYS = ("name", "settings", "groups")
+SETTINGS_KEYS = ("shell", "terminal", "status_interval")
+GROUP_KEYS = ("name", "buttons")
+BUTTON_KEYS = ("name", "cmd", "steps", "parallel", "mode", "status", "confirm", "cwd")
+LEVELS = {"the top level": TOP_KEYS, "settings": SETTINGS_KEYS, "a group": GROUP_KEYS, "a button": BUTTON_KEYS}
 
-def load_config(path: Path) -> Config:
+
+@dataclass
+class Problem:
+    """One finding in a workspace file. Errors stop the file from loading; warnings do not."""
+
+    line: int  # 1-based; 0 = the file as a whole
+    message: str
+    error: bool = True
+
+    def __str__(self) -> str:
+        return f"line {self.line}: {self.message}" if self.line else self.message
+
+
+class _Checker:
+    """Walks the YAML node tree, so every problem comes with its line number."""
+
+    def __init__(self, loader: yaml.SafeLoader) -> None:
+        self.loader = loader
+        self.problems: list[Problem] = []
+
+    def error(self, node: yaml.Node | None, message: str) -> None:
+        self.problems.append(Problem(node.start_mark.line + 1 if node is not None else 0, message))
+
+    def warn(self, node: yaml.Node | None, message: str) -> None:
+        self.problems.append(Problem(node.start_mark.line + 1 if node is not None else 0, message, error=False))
+
+    def value(self, node: yaml.Node):
+        return self.loader.construct_object(node, deep=True)
+
+    @staticmethod
+    def peek_name(node: yaml.Node) -> str | None:
+        """The `name:` of a group or button, before its other keys are checked."""
+        if isinstance(node, yaml.MappingNode):
+            for key_node, value_node in node.value:
+                if getattr(key_node, "value", None) == "name" and isinstance(value_node, yaml.ScalarNode):
+                    return value_node.value or None
+        return None
+
+    def mapping(self, node: yaml.Node, level: str, where: str = "") -> dict[str, tuple[yaml.Node, yaml.Node]] | None:
+        """The keys of a mapping node; reports unknown and repeated keys."""
+        if not isinstance(node, yaml.MappingNode):
+            self.error(node, f"{where}{level} must be a mapping (key: value lines)")
+            return None
+        allowed = LEVELS[level]
+        keys: dict[str, tuple[yaml.Node, yaml.Node]] = {}
+        for key_node, value_node in node.value:
+            key = key_node.value if isinstance(key_node, yaml.ScalarNode) else None
+            if not isinstance(key, str):
+                self.error(key_node, f"{where}keys must be plain names")
+                continue
+            if key in keys:
+                self.error(key_node, f"{where}'{key}' appears twice; only the last one would count")
+            elif key not in allowed:
+                self.error(key_node, f"{where}unknown key '{key}'{self._hint(key, level)}")
+            keys[key] = (key_node, value_node)
+        return keys
+
+    @staticmethod
+    def _hint(key: str, level: str) -> str:
+        allowed = LEVELS[level]
+        close = difflib.get_close_matches(key, allowed, n=1, cutoff=0.6)
+        if close:
+            return f" (did you mean '{close[0]}'?)"
+        owners = [name for name, keys in LEVELS.items() if key in keys and name != level]
+        if owners:
+            return f" ('{key}' belongs in {owners[0]})"
+        return f" (known keys here: {', '.join(allowed)})"
+
+    def text(self, keys: dict, key: str, where: str) -> str | None:
+        """A text value, or None when the key is missing or empty."""
+        if key not in keys:
+            return None
+        _, node = keys[key]
+        if not isinstance(node, yaml.ScalarNode):
+            self.error(node, f"{where}'{key}' must be text, not a {'list' if isinstance(node, yaml.SequenceNode) else 'mapping'}")
+            return None
+        value = self.value(node)
+        return None if value is None or value == "" else str(value)
+
+    def text_list(self, keys: dict, key: str, where: str) -> list[str] | None:
+        if key not in keys:
+            return None
+        _, node = keys[key]
+        items = node.value if isinstance(node, yaml.SequenceNode) else None
+        if not items or not all(isinstance(i, yaml.ScalarNode) and isinstance(self.value(i), str) and self.value(i)
+                                for i in items):
+            self.error(node, f"{where}'{key}' must be a non-empty list of strings (one command per line, each with '- ')")
+            return None
+        return [self.value(i) for i in items]
+
+
+def check_config(path: Path) -> tuple[Config | None, list[Problem]]:
+    """Validate a workspace file. Returns the config (None if there are errors) and every problem found.
+
+    Raises OSError if the file cannot be read.
+    """
+    text = path.read_text()
+    loader = yaml.SafeLoader(text)
     try:
-        data = yaml.safe_load(path.read_text()) or {}
+        root = loader.get_single_node()
     except yaml.YAMLError as exc:
-        raise ConfigError(f"YAML syntax error: {exc}") from exc
-    if not isinstance(data, dict):
-        raise ConfigError("top level must be a mapping with 'groups:'")
+        mark = getattr(exc, "problem_mark", None)
+        detail = " ".join(x for x in (getattr(exc, "context", None), getattr(exc, "problem", None)) if x) or str(exc)
+        return None, [Problem(mark.line + 1 if mark else 0, f"YAML syntax error: {detail}")]
+    c = _Checker(loader)
+    if root is None:
+        return None, [Problem(0, "the file is empty - a workspace needs 'groups:' with buttons")]
+    top = c.mapping(root, "the top level")
+    if top is None:
+        c.problems[-1].message = "top level must be a mapping with 'groups:'"
+        return None, c.problems
+
+    declared = c.text(top, "name", "")
+    shell, terminal, interval = os.environ.get("SHELL") or "/bin/bash", None, 10.0
+    if "settings" in top:
+        settings = c.mapping(top["settings"][1], "settings", "settings: ")
+        if settings:
+            shell = c.text(settings, "shell", "settings: ") or shell
+            terminal = c.text(settings, "terminal", "settings: ")
+            if "status_interval" in settings:
+                node = settings["status_interval"][1]
+                value = c.value(node) if isinstance(node, yaml.ScalarNode) else None
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0:
+                    c.error(node, "settings: 'status_interval' must be a number of seconds above 0")
+                else:
+                    interval = float(value)
 
     base_dir = path.resolve().parent
-    settings = data.get("settings") or {}
     commands: list[Command] = []
-    for gi, group in enumerate(data.get("groups") or [], 1):
-        gname = str(group.get("name") or f"Group {gi}")
-        for bi, b in enumerate(group.get("buttons") or [], 1):
-            name = b.get("name")
-            if not name:
-                raise ConfigError(f"group '{gname}', button #{bi}: missing 'name'")
-            where = f"'{name}'"
-            kinds = [k for k in ("cmd", "steps", "parallel") if b.get(k)]
-            if len(kinds) != 1:
-                raise ConfigError(f"{where}: needs exactly one of cmd / steps / parallel")
-            mode = b.get("mode", "terminal")
-            if mode not in MODES:
-                raise ConfigError(f"{where}: unknown mode '{mode}' (use one of {', '.join(MODES)})")
-            commands.append(
-                Command(
-                    name=str(name),
-                    group=gname,
-                    mode=mode,
-                    cmd=str(b["cmd"]) if b.get("cmd") else None,
-                    steps=_str_list(b["steps"], f"{where}: steps") if b.get("steps") else None,
-                    parallel=_str_list(b["parallel"], f"{where}: parallel") if b.get("parallel") else None,
-                    status=str(b["status"]) if b.get("status") else None,
-                    confirm=bool(b.get("confirm", False)),
-                    cwd=str(b["cwd"]) if b.get("cwd") else None,
-                    base_dir=base_dir,
-                )
-            )
-    return Config(
-        name=workspace_name(path, str(data["name"]) if data.get("name") else None),
+    seen: dict[str, int] = {}
+    if "groups" not in top:
+        c.error(None, "no 'groups:' - a workspace lists its buttons under groups:")
+    elif not isinstance(top["groups"][1], yaml.SequenceNode):
+        c.error(top["groups"][1], "'groups' must be a list of groups, each starting with '- name:'")
+    elif not top["groups"][1].value:
+        c.warn(top["groups"][1], "'groups' is empty, so there are no buttons")
+    else:
+        for gi, group_node in enumerate(top["groups"][1].value, 1):
+            peeked = c.peek_name(group_node)
+            gwhere = f"group '{peeked}': " if peeked else f"group #{gi}: "
+            group = c.mapping(group_node, "a group", gwhere)
+            if group is None:
+                continue
+            gname = c.text(group, "name", gwhere) or f"Group {gi}"
+            buttons_node = group["buttons"][1] if "buttons" in group else None
+            if buttons_node is None or (isinstance(buttons_node, yaml.SequenceNode) and not buttons_node.value):
+                c.warn(buttons_node or group_node, f"{gwhere}no buttons")
+                continue
+            if not isinstance(buttons_node, yaml.SequenceNode):
+                c.error(buttons_node, f"{gwhere}'buttons' must be a list, each button starting with '- name:'")
+                continue
+            for bi, button_node in enumerate(buttons_node.value, 1):
+                command = _check_button(c, button_node, gname, bi, base_dir)
+                if command is None:
+                    continue
+                if command.name in seen:
+                    c.warn(button_node, f"'{command.name}': another button has the same name (line {seen[command.name]})")
+                else:
+                    seen[command.name] = button_node.start_mark.line + 1
+                commands.append(command)
+
+    c.problems.sort(key=lambda p: p.line)
+    if any(p.error for p in c.problems):
+        return None, c.problems
+    config = Config(
+        name=workspace_name(path, declared),
         commands=commands,
-        shell=str(settings.get("shell") or os.environ.get("SHELL") or "/bin/bash"),
-        terminal=str(settings["terminal"]) if settings.get("terminal") else None,
-        status_interval=float(settings.get("status_interval", 10)),
+        shell=shell,
+        terminal=terminal,
+        status_interval=interval,
     )
+    return config, c.problems
+
+
+def _check_button(c: _Checker, node: yaml.Node, gname: str, index: int, base_dir: Path) -> Command | None:
+    peeked = c.peek_name(node)
+    where = f"'{peeked}': " if peeked else f"group '{gname}', button #{index}: "
+    keys = c.mapping(node, "a button", where)
+    if keys is None:
+        return None
+    name = c.text(keys, "name", where)
+    if name:
+        where = f"'{name}': "
+    else:
+        c.error(node, f"{where}missing 'name'")
+    present = [k for k in ("cmd", "steps", "parallel") if k in keys and c.value(keys[k][1]) not in (None, "", [])]
+    if len(present) != 1:
+        c.error(node, f"{where}needs exactly one of cmd / steps / parallel"
+                + (f" (it has {', '.join(present)})" if present else ""))
+    cmd = c.text(keys, "cmd", where)
+    steps = c.text_list(keys, "steps", where)
+    parallel = c.text_list(keys, "parallel", where)
+    mode = c.text(keys, "mode", where) or "terminal"
+    if mode not in MODES:
+        c.error(keys["mode"][1], f"{where}unknown mode '{mode}' (use one of {', '.join(MODES)})")
+    status = c.text(keys, "status", where)
+    confirm = False
+    if "confirm" in keys:
+        value = c.value(keys["confirm"][1]) if isinstance(keys["confirm"][1], yaml.ScalarNode) else "?"
+        if value is not None and not isinstance(value, bool):
+            c.error(keys["confirm"][1], f"{where}'confirm' must be true or false")
+        confirm = value is True
+    cwd = c.text(keys, "cwd", where)
+    if cwd and not (base_dir / os.path.expanduser(cwd)).is_dir():
+        c.warn(keys["cwd"][1], f"{where}folder '{cwd}' does not exist (yet)")
+    if not name:
+        return None
+    return Command(name=name, group=gname, mode=mode, cmd=cmd, steps=steps, parallel=parallel, status=status,
+                   confirm=confirm, cwd=cwd, base_dir=base_dir)
+
+
+def load_config(path: Path) -> Config:
+    """Load a workspace file. Raises ConfigError for the first error (and counts the others)."""
+    config, problems = check_config(path)
+    errors = [p for p in problems if p.error]
+    if errors:
+        more = f" (and {len(errors) - 1} more - run comuta --check for all)" if len(errors) > 1 else ""
+        raise ConfigError(f"{errors[0]}{more}", problems)
+    assert config is not None
+    return config
+
 
 def probe_workspace(path: Path) -> str | None:
     """Cheap check used by Search and Recent: the workspace name if `path` looks like a comuta file."""

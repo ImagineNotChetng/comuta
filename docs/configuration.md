@@ -21,11 +21,37 @@ groups:
 Changes are picked up as soon as you save the file. If the new version has an
 error, comuta shows it and keeps the last working version.
 
-Validate a file from the command line:
+## Checking a file
+
+`comuta --check` lists every problem in a file at once, with its line number:
 
 ```bash
 comuta --check path/to/workspace.yaml
 ```
+
+```
+workspace.yaml:12: error: 'Wipe disk': unknown key 'confim' (did you mean 'confirm'?)
+workspace.yaml:17: error: 'Lint': 'steps' must be a non-empty list of strings (one command per line, each with '- ')
+workspace.yaml:23: warning: 'Build': folder 'nowhere' does not exist (yet)
+workspace.yaml: 2 errors, 1 warning - comuta will not load this file
+```
+
+- **Errors** stop comuta from loading the file: YAML syntax, a missing `name` or
+  command, a wrong type, an unknown `mode`. Unknown keys are errors too, so a
+  typo such as `confim: true` cannot silently switch a safety feature off.
+- **Warnings** do not: a `cwd` folder that does not exist yet, two buttons with
+  the same name, a group without buttons.
+
+It takes several files and exits with status 1 if any of them has an error, so
+you can run it in CI or a git pre-commit hook:
+
+```bash
+comuta --check comuta.yaml deploy/*.yaml
+```
+
+For a single file it also shows the trust decision and what comuta detected
+(shell, terminal recorder, window terminal). Without a file it checks the
+starter workspace.
 
 ## Top level
 

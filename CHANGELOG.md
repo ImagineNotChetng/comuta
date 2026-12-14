@@ -14,8 +14,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - **Internet check** in the starter workspaces runs `steps`: it pings your router, then the internet, then looks up a name, and stops at the first failure with a hint about where the problem is.
 - **System overview** in the starter workspaces starts uptime, memory and disk usage in `parallel`, as three background jobs.
 - `comuta --purge` deletes the app menu entry, settings, recent workspaces and cache, for every install method. Run it before uninstalling; it asks first unless you add `--yes`.
+- `comuta --check` reports every problem at once, as `file:line: error: ...` or `warning: ...`, takes several files, and exits with status 1 if any has an error.
 
 ### Changed
+- Unknown keys in a workspace file are now errors, with a hint such as "did you mean 'confirm'?". Before, a typo like `confim: true` was silently ignored. Wrong types, an empty file, a missing `groups:` and repeated keys are reported too, instead of crashing or loading an empty workspace.
 - Recent workspaces moved to `~/.local/state/comuta/recent.yaml` and trust decisions to `~/.config/comuta/trust.yaml`, following the XDG Base Directory Specification. The old `~/.config/comuta/workspaces.yaml` is split automatically on the first start.
 - `comuta --check` without a starter workspace explains how to check another file or create one, and still shows the detected shell and terminals, instead of failing.
 - `scripts/uninstall.sh` removes only the program, like `pipx uninstall`, and keeps the app menu entry. Its `--purge` option moved into comuta.
