@@ -82,6 +82,34 @@ Add this line to `~/.tmux.conf`, then reload tmux:
 set -g mouse on
 ```
 
+## The app menu shows a terminal icon for comuta
+
+`comuta setup` installs comuta's icon and points the menu entry at it, also an
+entry made by 0.2.0. Some launchers keep showing the old icon in search results
+until they reload their app list, for example COSMIC on Pop!_OS. Log out and
+back in, or restart the computer.
+
+## The dock shows comuta as "Terminal"
+
+comuta runs inside a terminal, so its window belongs to the terminal app, and
+the dock groups it with your other terminal windows. Terminal tools like `htop`
+behave the same way.
+
+Some terminals can give a window its own app ID, which the dock matches with
+the menu entry `comuta.desktop`: `kitty --class comuta`,
+`alacritty --class comuta`, `wezterm start --class comuta` and
+`foot --app-id comuta`. With one of them installed, change the `Exec` and
+`Terminal` lines of `~/.local/share/applications/comuta.desktop`, for example:
+
+```ini
+Exec=kitty --class comuta /path/to/comuta
+Terminal=false
+StartupWMClass=comuta
+```
+
+Keep the path from the `Exec` line `comuta setup` wrote. COSMIC Terminal, GNOME
+Terminal, Ptyxis and Konsole have no such option.
+
 ## Icons or colors look wrong
 
 Use a terminal with 256-color or true-color support and a font that has the
