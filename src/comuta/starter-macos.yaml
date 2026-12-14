@@ -1,0 +1,87 @@
+# comuta starter workspace for macOS
+#
+# `comuta --setup` copies this file to ~/.config/comuta/commands.yaml on a Mac.
+# Edit it freely (press `e` inside comuta); changes are picked up when you save.
+# Every option is described in docs/configuration.md.
+#
+# The commands use what ships with macOS, plus Homebrew for updates. Delete
+# what you don't need and add your own.
+
+name: My computer
+
+groups:
+  - name: System
+    buttons:
+      - name: Disk usage
+        cmd: df -hl
+        mode: background
+
+      - name: Memory
+        cmd: top -l 1 -s 0 | grep PhysMem
+        mode: background
+
+      - name: Uptime and load
+        cmd: uptime
+        mode: background
+
+      - name: Biggest folders in home
+        cmd: du -h -d 1 ~ 2>/dev/null | sort -h | tail -n 15
+        mode: background
+
+      - name: Process monitor
+        cmd: if command -v htop >/dev/null; then htop; else top -o cpu; fi
+
+      - name: Follow system log
+        cmd: log stream --style compact
+        mode: window
+
+  - name: Network
+    buttons:
+      - name: IP addresses
+        cmd: ifconfig | awk '/^[a-z]/ {iface=$1} / inet / {print iface, $2}'
+        mode: background
+
+      - name: Listening ports
+        cmd: lsof -nP -iTCP -sTCP:LISTEN
+        mode: background
+
+      - name: Ping gateway (30 s)
+        cmd: ping -c 30 "$(route -n get default | awk '/gateway:/ {print $2}')"
+        mode: background
+
+  - name: SSH server (Remote Login)
+    buttons:
+      - name: SSH start
+        cmd: sudo systemsetup -setremotelogin on
+        status: nc -z -G 1 127.0.0.1 22
+
+      - name: SSH stop
+        cmd: sudo systemsetup -f -setremotelogin off
+        confirm: true
+
+  - name: Apps
+    buttons:
+      - name: Finder
+        cmd: open ~
+        mode: detach
+
+      - name: Firefox
+        cmd: open -a Firefox
+        mode: detach
+
+  - name: Maintenance
+    buttons:
+      - name: Update Homebrew packages
+        cmd: |
+          if command -v brew >/dev/null; then brew update && brew upgrade
+          else echo "Homebrew is not installed: https://brew.sh"; exit 1
+          fi
+
+      - name: Check macOS updates
+        cmd: softwareupdate --list
+        mode: background
+
+      - name: Empty trash
+        cmd: osascript -e 'tell application "Finder" to empty trash' && echo "Trash emptied"
+        mode: background
+        confirm: true

@@ -10,7 +10,8 @@ Or copy it somewhere and adapt it. Commands run in the workspace file's folder.
 
 | File | For | Highlights |
 |---|---|---|
-| [`starter.yaml`](../src/comuta/starter.yaml) | Every desktop. It ships with comuta: `comuta --setup` copies it to `~/.config/comuta/commands.yaml`. | Disk and memory, network, an SSH server with a status dot, apps, system update for apt/dnf/pacman/zypper, emptying the trash |
+| [`starter-linux.yaml`](../src/comuta/starter-linux.yaml) | Every Linux desktop. It ships with comuta: `comuta --setup` copies it to `~/.config/comuta/commands.yaml`. | Disk and memory, network, an SSH server with a status dot, apps, system update for apt/dnf/pacman/zypper, emptying the trash |
+| [`starter-macos.yaml`](../src/comuta/starter-macos.yaml) | macOS. `comuta --setup` uses it on a Mac. | The same with macOS tools: Remote Login (SSH) with a status dot, Finder, Homebrew and macOS updates |
 | [`system-admin.yaml`](system-admin.yaml) | Servers and workstations | Failed services, error logs, a web server (nginx) with status and config test, kernel log, reboot and shutdown with confirmation |
 | [`docker.yaml`](docker.yaml) | A Docker Compose project. Put it next to `compose.yaml`. | Up, down, logs, rebuild steps, shell into a container, prune |
 | [`project.yaml`](project.yaml) | A code project. Save it as `comuta.yaml` in the project root. | Git, dev server, tests, build steps, opening editor and browser in parallel, `cwd` for a subfolder |

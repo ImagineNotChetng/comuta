@@ -40,7 +40,7 @@ comuta = "comuta:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-comuta = ["starter.yaml"]
+comuta = ["starter-linux.yaml", "starter-macos.yaml"]
 
 [tool.setuptools.dynamic]
 version = { attr = "comuta.app.__version__" }

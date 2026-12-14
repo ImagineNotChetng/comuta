@@ -8,6 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 - `comuta --setup` creates the starter workspace and the app menu entry. It works the same however comuta was installed and never overwrites existing files.
+- A macOS starter workspace (`starter-macos.yaml`) with macOS tools, Remote Login, Homebrew and macOS updates. `comuta --setup` picks the starter for the system it runs on.
 - `comuta --purge` deletes the app menu entry, settings, recent workspaces and cache, for every install method. Run it before uninstalling; it asks first unless you add `--yes`.
 
 ### Changed
@@ -16,7 +17,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - `scripts/uninstall.sh` removes only the program, like `pipx uninstall`, and keeps the app menu entry. Its `--purge` option moved into comuta.
 - `scripts/install.sh` now only installs the program, like pipx and uv: it no longer creates the starter workspace and the app menu entry (run `comuta --setup`), and its `--no-desktop` option is gone.
 - The quick start installs from PyPI with pipx.
-- The starter workspace ships inside the package (`src/comuta/starter.yaml`) instead of `examples/`.
+- The starter workspace ships inside the package instead of `examples/`, as `starter-linux.yaml`.
 - comuta is now described as a keyboard-driven command launcher, in the package description, the app menu entry and `--help`. The mouse still works everywhere.
 - Documentation: the README and the key reference lead with the keyboard, macOS testing is described accurately, and troubleshooting covers `PATH` for pipx and uv installs.
 

@@ -12,7 +12,7 @@ import comuta
 import comuta.app as cp
 
 REPO = Path(__file__).resolve().parent.parent
-EXAMPLES = sorted((REPO / "examples").glob("*.yaml")) + [REPO / "src/comuta/starter.yaml"]
+EXAMPLES = sorted((REPO / "examples").glob("*.yaml")) + sorted((REPO / "src/comuta").glob("starter-*.yaml"))
 
 
 def test_load_config_reads_groups_settings_and_modes(workspace):
@@ -217,8 +217,12 @@ def test_purge_deletes_what_comuta_created_and_asks_first(tmp_path):
     assert "Nothing to delete" in _cli_in(tmp_path, "--purge", "--yes").stdout
 
 
-def test_starter_ships_with_the_package():
-    assert "name: My computer" in cp.starter_text()
+def test_starter_ships_with_the_package_for_each_system():
+    linux, mac = cp.starter_text(mac=False), cp.starter_text(mac=True)
+    assert "name: My computer" in linux and "name: My computer" in mac
+    assert "systemctl" in linux and "systemctl" not in mac
+    assert "systemsetup" in mac and "systemsetup" not in linux
+    assert cp.starter_text() == (mac if sys.platform == "darwin" else linux)
 
 
 def test_old_workspace_file_name_still_names_the_workspace(tmp_path):

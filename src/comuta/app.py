@@ -1733,11 +1733,12 @@ def migrate_registry(old: Path = OLD_REGISTRY_FILE, registry: Registry | None = 
     return True
 
 
-def starter_text() -> str:
-    """The starter workspace that ships with comuta."""
+def starter_text(mac: bool | None = None) -> str:
+    """The starter workspace that ships with comuta, for this system (or for macOS if `mac`)."""
     from importlib.resources import files
 
-    return files("comuta").joinpath("starter.yaml").read_text()
+    mac = IS_MAC if mac is None else mac
+    return files("comuta").joinpath("starter-macos.yaml" if mac else "starter-linux.yaml").read_text()
 
 
 def desktop_quote(arg: str) -> str:
