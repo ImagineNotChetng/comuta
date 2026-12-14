@@ -21,15 +21,16 @@ ANSI = re.compile(rb"\x1b\[[0-9;?]*[A-Za-z]|\x1b[()][A-Z0-9]|\x1b[=>]")
 
 
 class Terminal:
-    """cmdpanel running in a pty, 120x40."""
+    """cmdpanel (or any `argv`) running in a pty, 120x40."""
 
-    def __init__(self, args, cwd, env):
+    def __init__(self, args, cwd, env, argv=None):
         self.buf = b""
+        argv = argv or [sys.executable, "-m", "cmdpanel", *args]
         self.pid, self.fd = pty.fork()
         if self.pid == 0:  # child
             os.chdir(cwd)
             os.environ.update(env, TERM="xterm-256color")
-            os.execv(sys.executable, [sys.executable, "-m", "cmdpanel", *args])
+            os.execv(argv[0], argv)
         fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 120, 0, 0))
 
     def until(self, pattern: bytes, timeout: float = 15) -> bool:
@@ -140,5 +141,64 @@ def test_startup_picker_opens_a_recent_workspace(ask_workspace, tmp_path):
         assert term.until(rb"Ask"), "workspace did not open"
         term.send(b"q")
         assert term.exited()
+    finally:
+        term.close()
+
+
+# Interactive input in the shells cmdpanel runs commands with. `read` differs:
+# bash uses `read -p PROMPT`, zsh `read "VAR?PROMPT"`.
+ASK = {
+    "/bin/bash": 'read -p "Name? " n; echo "hi $n"; exit 4',
+    "/bin/zsh": 'read "n?Name? "; echo "hi $n"; exit 4',
+}
+
+
+@pytest.mark.parametrize("recorded", [True, False], ids=["recorded", "plain"])
+@pytest.mark.parametrize("shell", sorted(ASK), ids=lambda s: s.rsplit("/", 1)[-1])
+def test_shell_gets_input_without_cmdpanel(shell, recorded, tmp_path):
+    """The terminal-mode command line alone, without cmdpanel: does input reach `read`?"""
+    import cmdpanel.app as cp
+
+    if not os.path.exists(shell):
+        pytest.skip(f"{shell} is not installed")
+    script = ASK[shell]
+    if recorded:
+        argv = cp.terminal_argv(shell, script, tmp_path / "rec.typescript")
+        argv[0] = shutil.which(argv[0]) or argv[0]
+    else:
+        argv = [shell, "-i", "-c", script]
+    term = Terminal([], tmp_path, {"HOME": str(tmp_path), "SHELL": shell}, argv=argv)
+    try:
+        assert term.until(rb"Name\? "), f"no prompt: {term.buf!r}"
+        term.send(b"bob\r")
+        got = term.until(rb"hi bob", 8)
+        assert got, f"input did not reach read: {term.buf!r}"
+        assert term.exited()
+    finally:
+        term.close()
+
+
+@pytest.mark.parametrize("shell", sorted(ASK), ids=lambda s: s.rsplit("/", 1)[-1])
+def test_terminal_mode_with_each_shell(shell, tmp_path):
+    """Terminal mode through cmdpanel, with bash and with zsh (the macOS default)."""
+    if not os.path.exists(shell):
+        pytest.skip(f"{shell} is not installed")
+    path = tmp_path / "ask.yaml"
+    path.write_text("groups:\n  - name: T\n    buttons:\n      - name: Ask\n        cmd: " + repr(ASK[shell]).replace("\\'", "''") + "\n")
+    config = tmp_path / "config"
+    (config / "cmdpanel").mkdir(parents=True)
+    (config / "cmdpanel/workspaces.yaml").write_text(
+        f"workspaces:\n- path: {path.resolve()}\n  trusted: true\n  last_used: 1\n"
+    )
+    env = {"XDG_CONFIG_HOME": str(config), "XDG_CACHE_HOME": str(tmp_path / "cache"), "SHELL": shell, "HOME": str(tmp_path)}
+    term = Terminal([str(path)], tmp_path, env)
+    try:
+        assert term.until(rb"Ask"), "UI did not start"
+        time.sleep(0.5)
+        term.send(b"\r")
+        assert term.until(rb"Name\? "), "command did not get the terminal"
+        term.send(b"bob\r")
+        if not term.until(rb"press Enter to return"):
+            pytest.fail(diagnose(term, env))
     finally:
         term.close()
