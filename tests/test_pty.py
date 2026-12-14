@@ -17,6 +17,12 @@ import pytest
 
 pytestmark = pytest.mark.skipif(shutil.which("script") is None, reason="needs the `script` command")
 
+# The shell's own prompt. cmdpanel first prints a header with the command text,
+# which also contains `Name? ` but in quotes (`"Name? "`, zsh `"n?Name? "`).
+# Typing before the shell is ready would lose the input on macOS, where
+# `script` flushes pending input when it starts.
+PROMPT = rb'(?<![?"])Name\? '
+
 ANSI = re.compile(rb"\x1b\[[0-9;?]*[A-Za-z]|\x1b[()][A-Z0-9]|\x1b[=>]")
 
 
@@ -119,7 +125,7 @@ def test_terminal_mode_is_interactive_and_recorded(ask_workspace, tmp_path):
         assert term.until(rb"Ask"), "UI did not start"
         time.sleep(0.5)
         term.send(b"\r")
-        assert term.until(rb"Name\? "), "command did not get the terminal"
+        assert term.until(PROMPT), "command did not get the terminal"
         term.send(b"bob\r")
         if not term.until(rb"press Enter to return"):
             pytest.fail(diagnose(term, env))
@@ -169,7 +175,7 @@ def test_shell_gets_input_without_cmdpanel(shell, recorded, tmp_path):
         argv = [shell, "-i", "-c", script]
     term = Terminal([], tmp_path, {"HOME": str(tmp_path), "SHELL": shell}, argv=argv)
     try:
-        assert term.until(rb"Name\? "), f"no prompt: {term.buf!r}"
+        assert term.until(PROMPT), f"no prompt: {term.buf!r}"
         term.send(b"bob\r")
         got = term.until(rb"hi bob", 8)
         assert got, f"input did not reach read: {term.buf!r}"
@@ -196,7 +202,7 @@ def test_terminal_mode_with_each_shell(shell, tmp_path):
         assert term.until(rb"Ask"), "UI did not start"
         time.sleep(0.5)
         term.send(b"\r")
-        assert term.until(rb"Name\? "), "command did not get the terminal"
+        assert term.until(PROMPT), "command did not get the terminal"
         term.send(b"bob\r")
         if not term.until(rb"press Enter to return"):
             pytest.fail(diagnose(term, env))
