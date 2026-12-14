@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- comuta is now described as a keyboard-driven command launcher, in the package description, the app menu entry and `--help`. The mouse still works everywhere.
+- Documentation: the README and the key reference lead with the keyboard, macOS testing is described accurately, and troubleshooting covers `PATH` for pipx and uv installs.
+
 ## [0.1.0] - 2026-12-14
 
 ### Added
