@@ -20,7 +20,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
-        python: ["3.9", "3.10", "3.11", "3.12", "3.13"]
+        python: ["3.10", "3.11", "3.12", "3.13", "3.14"]
         include:
           - os: macos-latest
             python: "3.12"
@@ -43,6 +43,8 @@ jobs:
         run: shellcheck scripts/*.sh
       - name: Install, upgrade, uninstall and purge in a throwaway home
         run: |
+          # The runner sets XDG_* to its own home; use only the throwaway home.
+          unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME
           export HOME="$RUNNER_TEMP/home" PATH="$RUNNER_TEMP/home/.local/bin:$PATH"
           mkdir -p "$HOME"
           scripts/install.sh

@@ -56,7 +56,7 @@ cmdpanel
 
 **Requirements:**
 - Linux or macOS (see [Platform support](#platform-support)).
-- Python 3.9 or newer.
+- Python 3.10 or newer.
 - A terminal with mouse support. Practically every modern terminal has it.
 
 ### With the install script (recommended)

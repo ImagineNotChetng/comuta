@@ -52,7 +52,7 @@ The tests drive the real app with Textual's test pilot and run real commands, so
 they take about a minute. They use temporary folders and never touch your own
 `~/.config/cmdpanel`. `tests/test_pty.py` starts cmdpanel in a pseudo terminal
 and needs the `script` command. GitHub Actions runs the same tests on every push
-and pull request, on Ubuntu with Python 3.9 to 3.13 and on macOS.
+and pull request, on Ubuntu with Python 3.10 to 3.14 and on macOS.
 
 For live CSS reloading and a debug console, run the app through Textual's dev tools:
 

@@ -39,8 +39,8 @@ if command -v uv >/dev/null 2>&1; then
   [ -x "$VENV/bin/python" ] || uv venv -q "$VENV"
   VIRTUAL_ENV="$VENV" uv pip install -q --reinstall-package cmdpanel "$HERE"
 else
-  command -v python3 >/dev/null 2>&1 || die "python3 not found - install Python 3.9 or newer"
-  python3 -c 'import sys; sys.exit(sys.version_info < (3, 9))' || die "Python 3.9 or newer is required"
+  command -v python3 >/dev/null 2>&1 || die "python3 not found - install Python 3.10 or newer"
+  python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' || die "Python 3.10 or newer is required"
   if [ ! -x "$VENV/bin/python" ]; then
     say "Creating Python environment: $VENV"
     python3 -m venv "$VENV" || die "python3 -m venv failed - on Debian/Ubuntu install python3-venv, or install uv"
