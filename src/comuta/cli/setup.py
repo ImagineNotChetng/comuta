@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Musa Burak Erdihan
-"""`comuta --setup`: the starter workspace and the app menu entry."""
+"""`comuta setup`: the starter workspace and the app menu entry."""
 from __future__ import annotations
 
 import os
@@ -38,7 +38,7 @@ def own_command() -> list[str]:
 
 
 def run(registry: Registry, desktop: Path = paths.DESKTOP_FILE, starter: Path = paths.DEFAULT_CONFIG) -> None:
-    """--setup: the starter workspace and the app menu entry, for every install method."""
+    """comuta setup: the starter workspace and the app menu entry, for every install method."""
     if starter.exists():
         print(f"starter workspace: kept {tilde(starter)}")
     else:

@@ -7,21 +7,22 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ## [Unreleased]
 
 ### Added
-- `comuta --setup` creates the starter workspace and the app menu entry. It works the same however comuta was installed and never overwrites existing files.
-- A macOS starter workspace with macOS tools and Homebrew. `comuta --setup` picks the starter for the system it runs on.
+- `comuta setup` creates the starter workspace and the app menu entry. It works the same however comuta was installed and never overwrites existing files.
+- A macOS starter workspace with macOS tools and Homebrew. `comuta setup` picks the starter for the system it runs on.
 - Update system in the Linux starter also handles Alpine (`apk`, with `doas` when there is no `sudo`), Void (`xbps`) and NixOS (`nixos-rebuild`, with a flake in `/etc/nixos` or a channel).
 - An **Internet** button in the starter workspaces, with a status dot that shows whether the internet is reachable.
 - **Internet check** in the starter workspaces runs `steps`: it pings your router, then the internet, then looks up a name, and stops at the first failure with a hint about where the problem is.
 - **System overview** in the starter workspaces starts uptime, memory and disk usage in `parallel`, as three background jobs.
-- `comuta --purge` deletes the app menu entry, settings, recent workspaces and cache, for every install method. Run it before uninstalling; it asks first unless you add `--yes`.
-- `comuta --check` reports every problem at once, as `file:line: error: ...` or `warning: ...`, takes several files, and exits with status 1 if any has an error.
+- `comuta purge` deletes the app menu entry, settings, recent workspaces and cache, for every install method. Run it before uninstalling; it asks first unless you add `--yes`.
+- `comuta check` reports every problem at once, as `file:line: error: ...` or `warning: ...`, takes several files, and exits with status 1 if any has an error.
 
 ### Changed
+- Commands are now subcommands: `comuta check`, `comuta setup` and `comuta purge`. The `--check` option is gone, and so is the hidden `-c`/`--config` option left over from cmdpanel; open a file with `comuta FILE`.
 - Unknown keys in a workspace file are now errors, with a hint such as "did you mean 'confirm'?". Before, a typo like `confim: true` was silently ignored. Wrong types, an empty file, a missing `groups:` and repeated keys are reported too, instead of crashing or loading an empty workspace.
 - Recent workspaces moved to `~/.local/state/comuta/recent.yaml` and trust decisions to `~/.config/comuta/trust.yaml`, following the XDG Base Directory Specification. The old `~/.config/comuta/workspaces.yaml` is split automatically on the first start.
-- `comuta --check` without a starter workspace explains how to check another file or create one, and still shows the detected shell and terminals, instead of failing.
-- `scripts/uninstall.sh` removes only the program, like `pipx uninstall`, and keeps the app menu entry. Its `--purge` option moved into comuta.
-- `scripts/install.sh` now only installs the program, like pipx and uv: it no longer creates the starter workspace and the app menu entry (run `comuta --setup`), and its `--no-desktop` option is gone.
+- `comuta check` without a starter workspace explains how to check another file or create one, and still shows the detected shell and terminals, instead of failing.
+- `scripts/uninstall.sh` removes only the program, like `pipx uninstall`, and keeps the app menu entry. Its `--purge` option moved into comuta as `comuta purge`.
+- `scripts/install.sh` now only installs the program, like pipx and uv: it no longer creates the starter workspace and the app menu entry (run `comuta setup`), and its `--no-desktop` option is gone.
 - The quick start installs from PyPI with pipx.
 - The starter workspaces ship inside the package (`src/comuta/starters/`) instead of `examples/`.
 - The code is split from one `app.py` into modules with one job each; see the code layout in CONTRIBUTING.md.

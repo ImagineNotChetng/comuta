@@ -1,6 +1,6 @@
 # comuta starter workspace for macOS
 #
-# `comuta --setup` copies this file to ~/.config/comuta/commands.yaml on a Mac.
+# `comuta setup` copies this file to ~/.config/comuta/commands.yaml on a Mac.
 # Edit it freely (press `e` inside comuta); changes are picked up when you save.
 # Every option is described in docs/configuration.md.
 #

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Musa Burak Erdihan
-"""`comuta --check`: validate workspace files and show what comuta detected."""
+"""`comuta check`: validate workspace files and show what comuta detected."""
 from __future__ import annotations
 
 import os
@@ -15,14 +15,14 @@ from ..registry import Registry
 
 
 def run(workspaces: list[Path], registry: Registry) -> None:
-    """--check: validate workspace files; for one file, also show what comuta detected.
+    """comuta check: validate workspace files; for one file, also show what comuta detected.
 
     Exits with status 1 if any file has errors, so it can run in CI or a pre-commit hook.
     """
     if not workspaces and not paths.DEFAULT_CONFIG.exists():
-        print(f"No starter workspace at {tilde(paths.DEFAULT_CONFIG)}. That is fine: pip, pipx and uv do not create one.")
-        print("  check a workspace file:  comuta --check path/to/workspace.yaml")
-        print("  create the starter:      comuta --setup")
+        print(f"No starter workspace at {tilde(paths.DEFAULT_CONFIG)} yet. Installing comuta does not create one.")
+        print("  check a workspace file:  comuta check path/to/workspace.yaml")
+        print("  create the starter:      comuta setup")
         print("  or start comuta and use the New tab of the workspace picker.")
         print()
         _environment(None)

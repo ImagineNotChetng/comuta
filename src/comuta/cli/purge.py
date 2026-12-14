@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Musa Burak Erdihan
-"""`comuta --purge`: delete what comuta and `comuta --setup` created."""
+"""`comuta purge`: delete what comuta and `comuta setup` created."""
 from __future__ import annotations
 
 import shutil
@@ -12,12 +12,12 @@ from ..paths import tilde
 
 
 def purge_targets() -> list[Path]:
-    """Everything comuta and `comuta --setup` create outside the program itself."""
+    """Everything comuta and `comuta setup` create outside the program itself."""
     return [paths.DESKTOP_FILE, paths.CONFIG_HOME / "comuta", paths.STATE_HOME / "comuta", paths.CACHE_HOME / "comuta"]
 
 
 def run(yes: bool = False) -> None:
-    """--purge: delete the menu entry, settings, state and cache. The program stays."""
+    """comuta purge: delete the menu entry, settings, state and cache. The program stays."""
     existing = [t for t in purge_targets() if t.exists() or t.is_symlink()]
     if not existing:
         print("Nothing to delete - comuta has no menu entry, settings or cache here.")

@@ -310,7 +310,7 @@ def load_config(path: Path) -> Config:
     config, problems = check_config(path)
     errors = [p for p in problems if p.error]
     if errors:
-        more = f" (and {len(errors) - 1} more - run comuta --check for all)" if len(errors) > 1 else ""
+        more = f" (and {len(errors) - 1} more - run comuta check for all)" if len(errors) > 1 else ""
         raise ConfigError(f"{errors[0]}{more}", problems)
     assert config is not None
     return config

@@ -9,8 +9,8 @@
 #   ~/.local/share/comuta/uninstall.sh  a copy of the uninstaller
 #   ~/.local/bin/comuta                 the `comuta` command
 #
-# Afterwards, `comuta --setup` adds the starter workspace and an app menu entry.
-# Uninstall with scripts/uninstall.sh; `comuta --purge` first also deletes the menu entry and settings.
+# Afterwards, `comuta setup` adds the starter workspace and an app menu entry.
+# Uninstall with scripts/uninstall.sh; `comuta purge` first also deletes the menu entry and settings.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"  # repository root
@@ -66,4 +66,4 @@ case ":$PATH:" in
   *":$BIN:"*) CMD=comuta; echo "Done. Start it with: comuta" ;;
   *) CMD="$BIN/comuta"; echo "Done. $BIN is not in your PATH - add it, or start comuta with: $CMD" ;;
 esac
-echo "For a starter workspace and an app menu entry, run once: $CMD --setup"
+echo "For a starter workspace and an app menu entry, run once: $CMD setup"

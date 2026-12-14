@@ -23,10 +23,10 @@ error, comuta shows it and keeps the last working version.
 
 ## Checking a file
 
-`comuta --check` lists every problem in a file at once, with its line number:
+`comuta check` lists every problem in a file at once, with its line number:
 
 ```bash
-comuta --check path/to/workspace.yaml
+comuta check path/to/workspace.yaml
 ```
 
 ```
@@ -46,7 +46,7 @@ It takes several files and exits with status 1 if any of them has an error, so
 you can run it in CI or a git pre-commit hook:
 
 ```bash
-comuta --check comuta.yaml deploy/*.yaml
+comuta check comuta.yaml deploy/*.yaml
 ```
 
 For a single file it also shows the trust decision and what comuta detected
@@ -184,11 +184,11 @@ settings:
 
 | Path | Content |
 |---|---|
-| `~/.config/comuta/commands.yaml` | Starter workspace created by `comuta --setup` |
+| `~/.config/comuta/commands.yaml` | Starter workspace created by `comuta setup` |
 | `~/.config/comuta/trust.yaml` | Which workspaces you trusted or opened in restricted mode. comuta manages this file. |
 | `~/.local/state/comuta/recent.yaml` | Recently opened workspaces. comuta manages this file. |
 | `~/.cache/comuta/` | `detached.log` and temporary files |
-| `~/.local/share/applications/comuta.desktop` | App menu entry created by `comuta --setup` (Linux) |
+| `~/.local/share/applications/comuta.desktop` | App menu entry created by `comuta setup` (Linux) |
 
 These follow the [XDG Base Directory Specification](https://specifications.freedesktop.org/basedir-spec/latest/):
 `$XDG_CONFIG_HOME`, `$XDG_STATE_HOME`, `$XDG_CACHE_HOME` and `$XDG_DATA_HOME`

@@ -42,7 +42,7 @@ pipx install comuta
 ```
 
 ```bash
-comuta --setup
+comuta setup
 ```
 
 ```bash
@@ -50,10 +50,10 @@ comuta
 ```
 
 No pipx? `uv tool install comuta` works the same way, and [Installation](#installation)
-has the other methods. `comuta --setup` creates a starter workspace and an app
+has the other methods. `comuta setup` creates a starter workspace and an app
 menu entry.
 
-1. The workspace picker opens. Choose **My computer**, the starter workspace that `comuta --setup` created.
+1. The workspace picker opens. Choose **My computer**, the starter workspace that `comuta setup` created.
 2. Move to **Disk usage** and press `Enter`. The result appears on the right.
 3. Type `/proc` and press `Enter` to jump to **Process monitor**, then `Enter` again. `htop` (or `top`) takes over the terminal. Press `q` to come back.
 4. Press `e` to edit the workspace in your editor. Save it, and the buttons update.
@@ -76,10 +76,10 @@ All of them install the same program into a Python environment and give you
 the `comuta` command, nothing else. Then run this once:
 
 ```bash
-comuta --setup
+comuta setup
 ```
 
-| `comuta --setup` creates | What it is |
+| `comuta setup` creates | What it is |
 |---|---|
 | `~/.config/comuta/commands.yaml` | The starter workspace |
 | `~/.local/share/applications/comuta.desktop` | An app menu entry (Linux only) |
@@ -110,7 +110,7 @@ environment of its own:
 | `~/.local/share/comuta/uninstall.sh` | A copy of the uninstaller |
 | `~/.local/bin/comuta` | The `comuta` command |
 
-Then run `comuta --setup` as above.
+Then run `comuta setup` as above.
 
 This installs the latest development version from the `main` branch. To install
 a [release](https://github.com/musaburak/comuta/releases) instead, check out its
@@ -186,7 +186,7 @@ To remove everything comuta created, run this **before** you uninstall, while
 the `comuta` command still exists:
 
 ```bash
-comuta --purge
+comuta purge
 ```
 
 It lists what it deletes and asks first: the app menu entry,
@@ -306,7 +306,7 @@ All keys are listed in [docs/keys.md](docs/keys.md).
 Check what comuta detected on your system:
 
 ```bash
-comuta --check
+comuta check
 ```
 
 It prints your shell, whether terminal output can be recorded, and which terminal opens new windows.

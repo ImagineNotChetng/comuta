@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 Musa Burak Erdihan
-"""Command line: start the app, or run --check, --setup or --purge."""
+"""Command line: `comuta [FILE]` starts the app; `comuta check|setup|purge` run a command."""
 from __future__ import annotations
 
 import argparse
@@ -13,44 +13,63 @@ from ..registry import Registry, migrate_legacy_config, migrate_registry
 from ..ui.app import Comuta
 from . import check, purge, setup
 
+COMMANDS = {
+    "check": "validate workspace files and show what comuta detected",
+    "setup": "create the starter workspace and an app menu entry (run it once after installing)",
+    "purge": "delete the app menu entry, settings, recent workspaces and cache (run it before uninstalling)",
+}
 
-def main() -> None:
-    parser = argparse.ArgumentParser(
-        description="Keyboard-driven command launcher for the terminal.",
-        epilog="Without a workspace file, a picker opens: recent workspaces, search, or create a new one.",
-    )
-    parser.add_argument("workspace", nargs="*", type=Path, help="workspace YAML file to open (--check takes several)")
-    parser.add_argument("-c", "--config", type=Path, help=argparse.SUPPRESS)  # old name of the argument
-    parser.add_argument("--check", action="store_true",
-                        help="validate workspace files (every problem, with line numbers) and show what comuta will use")
-    parser.add_argument("--setup", action="store_true",
-                        help="create the starter workspace and an app menu entry (run it once after installing)")
-    parser.add_argument("--purge", action="store_true",
-                        help="delete the app menu entry, settings, recent workspaces and cache (run it before uninstalling)")
-    parser.add_argument("-y", "--yes", action="store_true", help="with --purge: do not ask for confirmation")
-    parser.add_argument("--version", action="version", version=f"comuta {__version__}")
-    args = parser.parse_args()
+EPILOG = "commands:\n" + "\n".join(f"  {name:<8}{help}" for name, help in COMMANDS.items()) + """
 
-    if args.purge:
-        purge.run(args.yes)  # before the migrations below, which would only create files to delete
+Run `comuta COMMAND --help` for a command's options. Without a workspace file, a
+picker opens: recent workspaces, search, or create a new one. To open a file
+whose name is also a command, write its path: comuta ./setup"""
+
+
+def main(argv: list[str] | None = None) -> None:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] in COMMANDS:
+        _command(argv[0], argv[1:])
         return
 
+    parser = argparse.ArgumentParser(
+        prog="comuta",
+        usage="comuta [FILE]\n       comuta COMMAND [options]",
+        description="Keyboard-driven command launcher for the terminal.",
+        epilog=EPILOG,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    parser.add_argument("workspace", nargs="?", type=Path, metavar="FILE", help="workspace YAML file to open")
+    parser.add_argument("--version", action="version", version=f"comuta {__version__}")
+    args = parser.parse_args(argv)
+
+    registry = _registry()
+    workspace = args.workspace.expanduser().resolve() if args.workspace else None
+    if workspace is not None and not workspace.is_file():
+        sys.exit(f"comuta: {tilde(workspace)} not found (run comuta without arguments to create one)")
+    Comuta(registry, workspace).run()
+
+
+def _registry() -> Registry:
+    """The registry, after moving settings of older versions into place."""
     migrate_legacy_config()
     registry = Registry()
     migrate_registry(registry=registry)
-    if args.setup:
-        setup.run(registry)
-        return
+    return registry
 
-    given = [p.expanduser() for p in args.workspace + ([args.config] if args.config else [])]
-    if args.check:
-        check.run(given, registry)  # shown as typed
-        return
-    files = [p.resolve() for p in given]
-    if len(files) > 1:
-        parser.error("open one workspace at a time (only --check takes several files)")
-    workspace = files[0] if files else None
-    if workspace is not None and not workspace.is_file():
-        sys.exit(f"comuta: {tilde(workspace)} not found (run comuta without arguments to create one)")
 
-    Comuta(registry, workspace).run()
+def _command(name: str, argv: list[str]) -> None:
+    parser = argparse.ArgumentParser(prog=f"comuta {name}", description=COMMANDS[name][0].upper() + COMMANDS[name][1:] + ".")
+    if name == "check":
+        parser.add_argument("files", nargs="*", type=Path, metavar="FILE",
+                            help="workspace files to check (default: the starter workspace). "
+                                 "Exits with status 1 if any has an error.")
+        args = parser.parse_args(argv)
+        check.run([p.expanduser() for p in args.files], _registry())  # shown as typed
+    elif name == "setup":
+        parser.parse_args(argv)
+        setup.run(_registry())
+    elif name == "purge":
+        parser.add_argument("-y", "--yes", action="store_true", help="do not ask for confirmation")
+        args = parser.parse_args(argv)
+        purge.run(args.yes)  # no migrations first: they would only create files to delete

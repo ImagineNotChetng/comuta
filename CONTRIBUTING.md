@@ -7,7 +7,7 @@ and pull requests are all welcome.
 
 Open an issue and include:
 
-- the output of `comuta --version` and `comuta --check`;
+- the output of `comuta --version` and `comuta check`;
 - your distribution, desktop and terminal emulator;
 - the workspace button that misbehaves, and what you expected to happen.
 
@@ -40,9 +40,9 @@ src/comuta/
   ui/dialogs.py      confirm and choice dialogs
   ui/picker.py       the workspace picker
   cli/__init__.py    command line parsing
-  cli/check.py       comuta --check
-  cli/setup.py       comuta --setup
-  cli/purge.py       comuta --purge
+  cli/check.py       comuta check
+  cli/setup.py       comuta setup
+  cli/purge.py       comuta purge
   starters/          the starter workspaces for Linux and macOS
 ```
 
@@ -99,7 +99,7 @@ uv pip install textual-dev
 - **Tests:** add or update a test in `tests/` for every fix and feature.
 - **Changelog:** add a line under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for every user-visible change.
 - **Documentation:** when you add or change a workspace option, update [docs/configuration.md](docs/configuration.md).
-- **Examples:** new example workspaces must use commands that exist on most distributions, or say clearly what they need. Run `comuta --check` on them.
+- **Examples:** new example workspaces must use commands that exist on most distributions, or say clearly what they need. Run `comuta check` on them.
 
 ## Pull requests
 

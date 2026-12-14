@@ -3,7 +3,7 @@
 Start with:
 
 ```bash
-comuta --check
+comuta check
 ```
 
 It validates your starter workspace, or the file you pass, and shows what
@@ -49,7 +49,7 @@ Alternatively, install [uv](https://docs.astral.sh/uv/). `scripts/install.sh` us
 
 ## `window` mode opens nothing, or the wrong terminal
 
-Check which terminal `comuta --check` reports under `window terminal`. Then
+Check which terminal `comuta check` reports under `window terminal`. Then
 set the terminal you want, with the argument that makes it run a command:
 
 ```yaml
@@ -60,7 +60,7 @@ settings:
 ## Output of `terminal` commands is "(output not recorded)"
 
 comuta records interactive sessions with the `script` tool from util-linux
-(BSD `script` on macOS). `comuta --check` shows `terminal recorder: none` when
+(BSD `script` on macOS). `comuta check` shows `terminal recorder: none` when
 it is missing or not compatible. The command itself still works. Install
 util-linux to get the output recorded.
 
@@ -92,6 +92,6 @@ the icons appear as placeholders.
 ## Reporting a bug
 
 Please include:
-- the output of `comuta --version` and `comuta --check`;
+- the output of `comuta --version` and `comuta check`;
 - your distribution and terminal;
 - the button definition that misbehaves.

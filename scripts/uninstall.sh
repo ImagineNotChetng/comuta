@@ -5,7 +5,7 @@
 #   scripts/uninstall.sh --yes  the same, without the confirmation question
 #
 # Your workspaces, settings and the app menu entry stay. To delete those too, run
-# `comuta --purge` first, while comuta is still installed.
+# `comuta purge` first, while comuta is still installed.
 set -euo pipefail
 
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
@@ -14,7 +14,7 @@ YES=0
 
 for arg in "$@"; do
   case "$arg" in
-    --purge) echo "--purge moved into comuta: run 'comuta --purge' first, then scripts/uninstall.sh" >&2; exit 2 ;;
+    --purge) echo "--purge moved into comuta: run 'comuta purge' first, then scripts/uninstall.sh" >&2; exit 2 ;;
     --yes|-y) YES=1 ;;
     -h|--help) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $arg (see --help)" >&2; exit 2 ;;

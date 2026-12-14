@@ -102,7 +102,7 @@ def test_every_problem_is_reported_with_its_line(workspace):
     assert config is None
     assert [(p.line, p.error) for p in problems] == [(2, True), (5, True), (9, True), (11, True)]
     assert "group 'Deploy': unknown key 'mode' ('mode' belongs in a button)" in problems[1].message
-    with pytest.raises(comuta_config.ConfigError, match=r"line 2: .*setings.*\(and 3 more - run comuta --check"):
+    with pytest.raises(comuta_config.ConfigError, match=r"line 2: .*setings.*\(and 3 more - run comuta check for all"):
         comuta_config.load_config(path)
 
 
@@ -129,19 +129,26 @@ def test_check_takes_several_files_and_fails_if_any_is_broken(tmp_path):
     good, bad = tmp_path / "good.yaml", tmp_path / "bad.yaml"
     good.write_text("groups: [{name: G, buttons: [{name: A, cmd: 'true'}]}]\n")
     bad.write_text("groups:\n- name: G\n  buttons:\n  - {name: A, cmd: x, confim: true}\n")
-    out = _cli_in(tmp_path, "--check", str(good), str(bad))
+    out = _cli_in(tmp_path, "check", str(good), str(bad))
     assert out.returncode == 1
     assert f"{good}: OK, workspace" in out.stdout
     assert f"{bad}:4: error: 'A': unknown key 'confim'" in out.stdout
     assert f"{bad}: 1 error - comuta will not load this file" in out.stdout
     assert "trust:" not in out.stdout  # the environment is shown only for a single file
-    assert _cli_in(tmp_path, "--check", str(good)).returncode == 0
-    assert _cli_in(tmp_path, "--check", str(tmp_path / "missing.yaml")).returncode == 1
+    assert _cli_in(tmp_path, "check", str(good)).returncode == 0
+    assert _cli_in(tmp_path, "check", str(tmp_path / "missing.yaml")).returncode == 1
 
 
-def test_only_check_takes_several_files(tmp_path):
-    out = _cli_in(tmp_path, str(tmp_path / "a.yaml"), str(tmp_path / "b.yaml"))
-    assert out.returncode == 2 and "one workspace at a time" in out.stderr
+def test_commands_and_removed_options(tmp_path):
+    help_text = _cli_in(tmp_path, "--help").stdout
+    assert all(f"  {name}" in help_text for name in ("check", "setup", "purge"))
+    assert "--yes" in _cli_in(tmp_path, "purge", "--help").stdout
+    for args in (["--check"], ["--setup"], ["--purge"], ["-c", "x.yaml"], ["a.yaml", "b.yaml"], ["setup", "extra"]):
+        out = _cli_in(tmp_path, *args)
+        assert out.returncode == 2 and "unrecognized arguments" in out.stderr, args
+    # A file named like a command opens with its path.
+    out = _cli_in(tmp_path, "./setup")
+    assert out.returncode == 1 and "setup not found" in out.stderr
 
 
 def test_workspace_name_falls_back_to_folder_or_file_name(tmp_path):
@@ -189,7 +196,7 @@ def test_version_flag():
 
 @pytest.mark.parametrize("example", EXAMPLES, ids=lambda p: p.name)
 def test_examples_are_valid(example):
-    out = _cli("--check", str(example))
+    out = _cli("check", str(example))
     assert out.returncode == 0, out.stdout + out.stderr
     assert ": OK, workspace" in out.stdout
 
@@ -197,7 +204,7 @@ def test_examples_are_valid(example):
 def test_check_reports_errors(tmp_path):
     bad = tmp_path / "bad.yaml"
     bad.write_text("groups: [{name: G, buttons: [{name: A}]}]")
-    out = _cli("--check", str(bad))
+    out = _cli("check", str(bad))
     assert out.returncode != 0 and "exactly one of" in out.stdout + out.stderr
 
 
@@ -254,25 +261,25 @@ def _cli_in(home: Path, *args: str) -> subprocess.CompletedProcess:
 
 
 def test_check_without_starter_explains_instead_of_failing(tmp_path):
-    out = _cli_in(tmp_path, "--check")
+    out = _cli_in(tmp_path, "check")
     assert out.returncode == 0, out.stderr
-    assert "No starter workspace" in out.stdout and "comuta --setup" in out.stdout
+    assert "No starter workspace" in out.stdout and "comuta setup" in out.stdout
     assert "shell:" in out.stdout and "window terminal:" in out.stdout
 
 
 def test_setup_creates_starter_and_menu_entry_once(tmp_path):
-    out = _cli_in(tmp_path, "--setup")
+    out = _cli_in(tmp_path, "setup")
     assert out.returncode == 0, out.stderr
     starter = tmp_path / "config/comuta/commands.yaml"
     assert starter.read_text() == cli_setup.starter_text()
-    assert 'OK, workspace "My computer"' in _cli_in(tmp_path, "--check").stdout
-    assert "trust:             trusted" in _cli_in(tmp_path, "--check").stdout
+    assert 'OK, workspace "My computer"' in _cli_in(tmp_path, "check").stdout
+    assert "trust:             trusted" in _cli_in(tmp_path, "check").stdout
     if sys.platform != "darwin":
         desktop = (tmp_path / "data/applications/comuta.desktop").read_text()
         assert "Terminal=true" in desktop and "-m comuta" in desktop  # started as python -m comuta
 
     starter.write_text("groups: [{name: Mine, buttons: [{name: A, cmd: 'true'}]}]")
-    again = _cli_in(tmp_path, "--setup")
+    again = _cli_in(tmp_path, "setup")
     assert "kept" in again.stdout and "Mine" in starter.read_text()  # never overwrites
 
 
@@ -289,21 +296,21 @@ def test_menu_entry_starts_the_command_comuta_was_started_as(tmp_path, monkeypat
 
 
 def test_purge_deletes_what_comuta_created_and_asks_first(tmp_path):
-    assert _cli_in(tmp_path, "--setup").returncode == 0
+    assert _cli_in(tmp_path, "setup").returncode == 0
     (tmp_path / "cache/comuta").mkdir(parents=True)
     created = [tmp_path / "config/comuta", tmp_path / "state/comuta", tmp_path / "cache/comuta"]
     if sys.platform != "darwin":
         created.append(tmp_path / "data/applications/comuta.desktop")
     assert all(p.exists() for p in created)
 
-    refused = _cli_in(tmp_path, "--purge")  # no terminal to confirm on
+    refused = _cli_in(tmp_path, "purge")  # no terminal to confirm on
     assert refused.returncode != 0 and "--yes" in refused.stderr
     assert all(p.exists() for p in created)
 
-    out = _cli_in(tmp_path, "--purge", "--yes")
+    out = _cli_in(tmp_path, "purge", "--yes")
     assert out.returncode == 0, out.stderr
     assert not any(p.exists() for p in created)
-    assert "Nothing to delete" in _cli_in(tmp_path, "--purge", "--yes").stdout
+    assert "Nothing to delete" in _cli_in(tmp_path, "purge", "--yes").stdout
 
 
 def test_starter_ships_with_the_package_for_each_system():
