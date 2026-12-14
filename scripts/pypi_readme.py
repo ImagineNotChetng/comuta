@@ -41,7 +41,7 @@ def main() -> None:
     text = readme.read_text()
     new = LINK.sub(lambda m: m["pre"] + absolute(m["target"], tag, repo, readme.parent), text)
     readme.write_text(new)
-    changed = sum(a != b for a, b in zip(LINK.findall(text), LINK.findall(new)))
+    changed = sum(a != b for a, b in zip(LINK.findall(text), LINK.findall(new), strict=False))
     print(f"{readme}: {changed} links now point at {repo}@{tag}")
 
 

@@ -7,8 +7,7 @@ import os
 import sys
 from pathlib import Path
 
-from .. import paths
-from .. import terminals
+from .. import paths, terminals
 from ..config import Config, check_config
 from ..paths import tilde
 from ..registry import Registry

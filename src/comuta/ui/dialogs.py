@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional
 
 from textual import events
 from textual.app import ComposeResult
@@ -42,7 +41,7 @@ class Choice:
     variant: str = "default"
 
 
-class ChoiceScreen(ModalScreen[Optional[str]]):
+class ChoiceScreen(ModalScreen[str | None]):
     """A question with a few buttons, each with its own key. Esc always cancels (None)."""
 
     def __init__(self, title: str, question: str, choices: list[Choice]) -> None:

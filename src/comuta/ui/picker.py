@@ -8,7 +8,6 @@ import os
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 
 from rich.text import Text
 from textual import on, work
@@ -24,7 +23,6 @@ from textual.worker import get_current_worker
 from ..config import probe_workspace, workspace_name
 from ..paths import ago, tilde
 from ..registry import Registry, WorkspaceEntry
-
 
 # Workspace search: folders that are never worth descending into, and limits.
 SEARCH_SKIP_DIRS = {
@@ -124,7 +122,7 @@ class PickResult:
     created: bool = False
 
 
-class PickerScreen(ModalScreen[Optional[PickResult]]):
+class PickerScreen(ModalScreen[PickResult | None]):
     """Pick a workspace: Recent, Search (a folder and its subfolders), Browse (folder tree) or New."""
 
     BINDINGS = [
@@ -158,7 +156,8 @@ class PickerScreen(ModalScreen[Optional[PickResult]]):
                     yield Input(placeholder="type to filter…", id="recent-filter")
                     yield OptionList(id="recent-list")
                 with TabPane("Search", id="search"):
-                    yield Input(value=tilde(self.start_dir), placeholder="folder to search (Enter to search)", id="search-root")
+                    yield Input(value=tilde(self.start_dir), placeholder="folder to search (Enter to search)",
+                                id="search-root")
                     yield Input(placeholder="type to filter…", id="search-filter")
                     yield OptionList(id="search-list")
                     yield Label("", id="search-status")
@@ -179,7 +178,8 @@ class PickerScreen(ModalScreen[Optional[PickResult]]):
                     yield Label("", id="new-status")
             quit_hint = "Esc quit" if self.startup else "Esc cancel"
             yield Label(
-                f"Enter open · ↑↓ move · Ctrl+R Recent · Ctrl+F Search · Ctrl+B Browse · Ctrl+N New · Ctrl+D forget recent · {quit_hint}",
+                "Enter open · ↑↓ move · Ctrl+R Recent · Ctrl+F Search · Ctrl+B Browse · Ctrl+N New"
+                f" · Ctrl+D forget recent · {quit_hint}",
                 id="picker-hint",
             )
 
@@ -201,7 +201,9 @@ class PickerScreen(ModalScreen[Optional[PickResult]]):
         self.after_tab_change(event.pane.id or "recent")
 
     def after_tab_change(self, tab: str) -> None:
-        focus = {"recent": "#recent-filter", "search": "#search-filter", "browse": "#browse-tree", "new": "#new-folder"}[tab]
+        focus = {
+            "recent": "#recent-filter", "search": "#search-filter", "browse": "#browse-tree", "new": "#new-folder",
+        }[tab]
         self.query_one(focus).focus()
         if tab == "search" and self.search_root is None:
             self.start_search()
@@ -268,7 +270,8 @@ class PickerScreen(ModalScreen[Optional[PickResult]]):
         if options.option_count:
             options.highlighted = 0
         if not self.recent:
-            options.add_option(Option(Text("No recent workspaces yet - use Search or New.", style="dim"), disabled=True))
+            empty = Text("No recent workspaces yet - use Search or New.", style="dim")
+            options.add_option(Option(empty, disabled=True))
 
     @on(Input.Changed, "#recent-filter")
     def on_recent_filter(self) -> None:
@@ -357,7 +360,8 @@ class PickerScreen(ModalScreen[Optional[PickResult]]):
             self.found_shown = []
         candidates = [append_only] if append_only else self.found
         for name, path in candidates:
-            rel = path.relative_to(self.search_root) if self.search_root and path.is_relative_to(self.search_root) else path
+            inside = self.search_root and path.is_relative_to(self.search_root)
+            rel = path.relative_to(self.search_root) if inside else path
             if needle and needle not in f"{name} {rel}".lower():
                 continue
             prompt = Text()

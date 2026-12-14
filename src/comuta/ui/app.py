@@ -20,9 +20,8 @@ from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.widgets import Footer, Header, Input, Label, ListView, RichLog
 
-from .. import paths
-from .. import terminals
-from ..config import Command, Config, ConfigError, MODE_TAGS, load_config
+from .. import paths, terminals
+from ..config import MODE_TAGS, Command, Config, ConfigError, load_config
 from ..paths import tilde
 from ..registry import Registry
 from .dialogs import Choice, ChoiceScreen, ConfirmScreen
@@ -208,7 +207,8 @@ class Comuta(App):
         payload = [sys.executable, "-m", "comuta", str(path)]
         scratch = paths.LOG_DIR / f"workspace-{int(time.time() * 1000)}.command"
         try:
-            argv = terminals.new_window_argv(self.config.terminal if self.config else None, payload, str(path.parent), scratch)
+            terminal = self.config.terminal if self.config else None
+            argv = terminals.new_window_argv(terminal, payload, str(path.parent), scratch)
             subprocess.Popen(
                 argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 cwd=path.parent, start_new_session=True,
@@ -527,7 +527,8 @@ class Comuta(App):
         job = self.new_job(command.name, "window")
         scratch = paths.LOG_DIR / f"window-{job.id}.command"
         try:
-            argv = terminals.window_argv(self.config.terminal, self.config.shell, command.script(), command.workdir(), scratch)
+            argv = terminals.window_argv(
+                self.config.terminal, self.config.shell, command.script(), command.workdir(), scratch)
             subprocess.Popen(
                 argv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                 cwd=command.workdir(), start_new_session=True,

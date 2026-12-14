@@ -59,7 +59,8 @@ def _registry() -> Registry:
 
 
 def _command(name: str, argv: list[str]) -> None:
-    parser = argparse.ArgumentParser(prog=f"comuta {name}", description=COMMANDS[name][0].upper() + COMMANDS[name][1:] + ".")
+    description = COMMANDS[name][0].upper() + COMMANDS[name][1:] + "."
+    parser = argparse.ArgumentParser(prog=f"comuta {name}", description=description)
     if name == "check":
         parser.add_argument("files", nargs="*", type=Path, metavar="FILE",
                             help="workspace files to check (default: the starter workspace). "

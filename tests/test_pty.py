@@ -189,12 +189,14 @@ def test_terminal_mode_with_each_shell(shell, tmp_path):
     if not os.path.exists(shell):
         pytest.skip(f"{shell} is not installed")
     path = tmp_path / "ask.yaml"
-    path.write_text("groups:\n  - name: T\n    buttons:\n      - name: Ask\n        cmd: " + repr(ASK[shell]).replace("\\'", "''") + "\n")
+    cmd = repr(ASK[shell]).replace("\\'", "''")
+    path.write_text("groups:\n  - name: T\n    buttons:\n      - name: Ask\n        cmd: " + cmd + "\n")
     config = tmp_path / "config"
     (config / "comuta").mkdir(parents=True)
     (config / "comuta/trust.yaml").write_text(f"workspaces:\n- path: {path.resolve()}\n  trusted: true\n")
     env = {"XDG_CONFIG_HOME": str(config), "XDG_CACHE_HOME": str(tmp_path / "cache"),
-        "XDG_STATE_HOME": str(tmp_path / "state"), "XDG_DATA_HOME": str(tmp_path / "data"), "SHELL": shell, "HOME": str(tmp_path)}
+        "XDG_STATE_HOME": str(tmp_path / "state"), "XDG_DATA_HOME": str(tmp_path / "data"),
+        "SHELL": shell, "HOME": str(tmp_path)}
     term = Terminal([str(path)], tmp_path, env)
     try:
         assert term.until(rb"Ask"), "UI did not start"

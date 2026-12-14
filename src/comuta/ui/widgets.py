@@ -14,7 +14,7 @@ from textual.containers import VerticalScroll
 from textual.message import Message
 from textual.widgets import Label, ListItem, ListView, RichLog, Static
 
-from ..config import Command, MODE_TAGS
+from ..config import MODE_TAGS, Command
 
 
 @dataclass

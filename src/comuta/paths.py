@@ -10,7 +10,6 @@ import os
 import time
 from pathlib import Path
 
-
 CONFIG_HOME = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 
 

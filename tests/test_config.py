@@ -9,9 +9,9 @@ from pathlib import Path
 import pytest
 
 import comuta
-from comuta.cli import setup as cli_setup
 from comuta import config as comuta_config
 from comuta import registry as comuta_registry
+from comuta.cli import setup as cli_setup
 
 REPO = Path(__file__).resolve().parent.parent
 EXAMPLES = sorted((REPO / "examples").glob("*.yaml")) + sorted((REPO / "src/comuta/starters").glob("*.yaml"))
@@ -257,7 +257,8 @@ def test_forget_drops_recent_entry_and_trust(registry):
 
 def _cli_in(home: Path, *args: str) -> subprocess.CompletedProcess:
     env = {**os.environ, **{f"XDG_{k}_HOME": str(home / k.lower()) for k in ("CONFIG", "CACHE", "STATE", "DATA")}}
-    return subprocess.run([sys.executable, "-m", "comuta", *args], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60, env=env)
+    return subprocess.run([sys.executable, "-m", "comuta", *args], capture_output=True, text=True,
+                          stdin=subprocess.DEVNULL, timeout=60, env=env)
 
 
 def test_check_without_starter_explains_instead_of_failing(tmp_path):

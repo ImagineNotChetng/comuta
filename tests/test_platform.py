@@ -5,11 +5,11 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from conftest import run
 
 from comuta import terminals
 from comuta.ui import app as ui_app
 from comuta.ui import widgets
-from conftest import run
 
 
 @pytest.mark.parametrize(

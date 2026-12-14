@@ -1,10 +1,10 @@
 """The main screen: running commands, jobs, keys and mouse."""
 from __future__ import annotations
 
-from comuta.ui import dialogs
-from comuta.ui import app as ui_app
-from comuta.ui import widgets
 from conftest import run
+
+from comuta.ui import app as ui_app
+from comuta.ui import dialogs, widgets
 
 DEMO = """\
 settings: {status_interval: 1}

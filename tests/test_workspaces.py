@@ -5,11 +5,12 @@ import os
 import sys
 from pathlib import Path
 
+from conftest import run
+
 from comuta import config as comuta_config
 from comuta import paths
 from comuta.ui import app as ui_app
 from comuta.ui import widgets
-from conftest import run
 
 
 def screen_name(app) -> str:

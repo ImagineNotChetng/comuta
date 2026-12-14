@@ -12,7 +12,6 @@ from pathlib import Path
 
 import yaml
 
-
 MODES = ("terminal", "background", "detach", "window")
 
 
@@ -168,7 +167,8 @@ class _Checker:
             return None
         _, node = keys[key]
         if not isinstance(node, yaml.ScalarNode):
-            self.error(node, f"{where}'{key}' must be text, not a {'list' if isinstance(node, yaml.SequenceNode) else 'mapping'}")
+            kind = "list" if isinstance(node, yaml.SequenceNode) else "mapping"
+            self.error(node, f"{where}'{key}' must be text, not a {kind}")
             return None
         value = self.value(node)
         return None if value is None or value == "" else str(value)
@@ -180,7 +180,8 @@ class _Checker:
         items = node.value if isinstance(node, yaml.SequenceNode) else None
         if not items or not all(isinstance(i, yaml.ScalarNode) and isinstance(self.value(i), str) and self.value(i)
                                 for i in items):
-            self.error(node, f"{where}'{key}' must be a non-empty list of strings (one command per line, each with '- ')")
+            self.error(node, f"{where}'{key}' must be a non-empty list of strings"
+                             " (one command per line, each with '- ')")
             return None
         return [self.value(i) for i in items]
 
@@ -250,7 +251,8 @@ def check_config(path: Path) -> tuple[Config | None, list[Problem]]:
                 if command is None:
                     continue
                 if command.name in seen:
-                    c.warn(button_node, f"'{command.name}': another button has the same name (line {seen[command.name]})")
+                    c.warn(button_node,
+                           f"'{command.name}': another button has the same name (line {seen[command.name]})")
                 else:
                     seen[command.name] = button_node.start_mark.line + 1
                 commands.append(command)

@@ -19,11 +19,10 @@ os.environ["XDG_STATE_HOME"] = str(_SESSION_HOME / "state")
 os.environ["XDG_DATA_HOME"] = str(_SESSION_HOME / "data")
 os.environ["SHELL"] = "/bin/bash"
 
-import pytest  # noqa: E402
+import pytest
 
-from comuta import paths  # noqa: E402
-from comuta import registry as comuta_registry  # noqa: E402
-from comuta import terminals  # noqa: E402
+from comuta import paths, terminals
+from comuta import registry as comuta_registry
 
 STUB_TERMINAL = """#!/bin/sh
 # Fake terminal emulator: record argv, then run the command without a tty

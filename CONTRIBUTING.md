@@ -81,6 +81,18 @@ they take about a minute. They use temporary folders and never touch your own
 and needs the `script` command. GitHub Actions runs the same tests on every push
 and pull request, on Ubuntu with Python 3.10 to 3.14 and on macOS.
 
+## Linting
+
+```bash
+.venv/bin/ruff check .
+```
+
+The rules are in `pyproject.toml`: pycodestyle, pyflakes, import order, likely
+bugs (bugbear) and modern syntax for Python 3.10, with lines up to 120
+characters. `ruff check --fix .` fixes import order and most other findings.
+CI runs the same check with a pinned ruff version, so a pull request fails if
+it reports anything.
+
 For live CSS reloading and a debug console, run the app through Textual's dev tools:
 
 ```bash
@@ -105,7 +117,7 @@ uv pip install textual-dev
 
 1. Fork the repository and create a branch.
 2. Keep changes focused: one feature or fix per pull request.
-3. Make sure `python -m pytest` passes.
+3. Make sure `python -m pytest` and `ruff check .` pass.
 4. Describe what changed and how you tested it, for example the terminal and distribution you used.
 
 Releases are made by the maintainer, see [docs/releasing.md](docs/releasing.md).

@@ -8,9 +8,8 @@ import shlex
 import shutil
 import subprocess
 import sys
-from functools import lru_cache
+from functools import cache
 from pathlib import Path
-
 
 IS_MAC = sys.platform == "darwin"
 
@@ -40,7 +39,7 @@ MAC_TERMINALS: list[list[str]] = [
 MAC_APP_TERMINAL = "Terminal"  # fallback on macOS: open a .command file in Terminal.app
 
 
-@lru_cache(maxsize=None)
+@cache
 def script_flavor() -> str | None:
     """Which `script` (terminal recorder) is installed: 'util-linux', 'bsd' or None."""
     exe = shutil.which("script")
