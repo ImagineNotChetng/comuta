@@ -67,7 +67,7 @@ uv pip install textual-dev
 ## Guidelines
 
 - **Linux first.** Features must work on common Linux distributions. Keep macOS working where it is cheap. Windows is supported only through WSL.
-- **Commands run as the user.** Never add anything that runs commands the user did not click, except `status:` checks in trusted workspaces.
+- **Commands run as the user.** Never add anything that runs commands the user did not start, except `status:` checks in trusted workspaces.
 - **Keep dependencies minimal:** `textual` and `pyyaml` only, unless there is a strong reason.
 - **Tests:** add or update a test in `tests/` for every fix and feature.
 - **Changelog:** add a line under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for every user-visible change.

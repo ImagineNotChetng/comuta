@@ -257,7 +257,7 @@ All keys are listed in [docs/keys.md](docs/keys.md).
 | Platform | Status |
 |---|---|
 | Linux (Debian, Ubuntu, Fedora, Arch, openSUSE, ...) | Supported. This is the main platform. |
-| macOS | Experimental. It should work, but it is not tested on real hardware yet. Reports are welcome. |
+| macOS | Experimental. The full test suite runs on macOS for every change, with bash and zsh, but comuta is not yet in daily use on a Mac. Reports are welcome. |
 | Windows | Use it inside [WSL](https://learn.microsoft.com/windows/wsl/). Native Windows is not supported. |
 | Remote servers over SSH | Works. `terminal` and `background` modes are the useful ones there. |
 

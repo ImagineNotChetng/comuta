@@ -19,10 +19,12 @@ window terminal:   x-terminal-emulator -e  (auto-detected)
 
 ## `comuta: command not found`
 
-`scripts/install.sh` puts the command in `~/.local/bin`. Most distributions add that
-folder to `PATH` automatically, but only after you log in again. Until then,
-start it with `~/.local/bin/comuta`. You can also add this line to your
-`~/.bashrc` or `~/.zshrc`:
+`scripts/install.sh`, pipx and uv all put the command in `~/.local/bin`. Most
+distributions add that folder to `PATH` automatically, but only after you log
+in again. Until then, start it with `~/.local/bin/comuta`.
+
+To add the folder to `PATH` for good, run `pipx ensurepath` or
+`uv tool update-shell`, or add this line to your `~/.bashrc` or `~/.zshrc`:
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
@@ -84,7 +86,8 @@ set -g mouse on
 
 Use a terminal with 256-color or true-color support and a font that has the
 symbols ● ⏳ ✅ ❌ ⛔ 🚀. Every modern desktop terminal qualifies. The plain
-Linux console (TTY) shows simplified characters.
+Linux console (TTY) cannot show these symbols; comuta still works there, but
+the icons appear as placeholders.
 
 ## Reporting a bug
 
