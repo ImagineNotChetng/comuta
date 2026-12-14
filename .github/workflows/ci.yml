@@ -60,11 +60,11 @@ jobs:
           "$HOME/.local/share/comuta/uninstall.sh" --yes
           test ! -e "$HOME/.local/bin/comuta"
           test -d "$HOME/.config/comuta"         # settings are kept
-          test ! -e "$HOME/.local/share/applications/comuta.desktop"
+          test -f "$HOME/.local/share/applications/comuta.desktop"   # and the menu entry
           scripts/install.sh
           scripts/uninstall.sh --purge --yes
           test ! -e "$HOME/.config/comuta" && test ! -e "$HOME/.local/share/comuta"
-          test ! -e "$HOME/.local/state/comuta"
+          test ! -e "$HOME/.local/state/comuta" && test ! -e "$HOME/.local/share/applications/comuta.desktop"
       - name: pip install, then comuta --setup, in a throwaway home
         run: |
           unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME

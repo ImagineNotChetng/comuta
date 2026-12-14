@@ -10,7 +10,7 @@
 #   ~/.local/bin/comuta                 the `comuta` command
 #
 # Afterwards, `comuta --setup` adds the starter workspace and an app menu entry.
-# Remove everything again with scripts/uninstall.sh (add --purge to also delete your settings).
+# Uninstall with scripts/uninstall.sh (add --purge to also delete the menu entry and your settings).
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"  # repository root

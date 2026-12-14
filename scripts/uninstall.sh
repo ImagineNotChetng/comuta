@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Remove comuta installed by install.sh.
 #
-#   scripts/uninstall.sh          remove the program, keep your workspaces and settings
-#   scripts/uninstall.sh --purge  also delete ~/.config/comuta (starter workspace, trust
+#   scripts/uninstall.sh          remove the program, like `pipx uninstall comuta`
+#   scripts/uninstall.sh --purge  also delete everything comuta created: the app menu
+#                             entry, ~/.config/comuta (starter workspace, trust
 #                             decisions), ~/.local/state/comuta (recent workspaces)
 #                             and ~/.cache/comuta (logs)
 #   add --yes to skip the confirmation question
@@ -28,13 +29,13 @@ for arg in "$@"; do
   esac
 done
 
-targets=("$DATA/comuta" "$DATA/applications/comuta.desktop")
+targets=("$DATA/comuta")
 # Only remove the launcher if install.sh created it.
 if [ -f "$BIN" ] && grep -q "created by install.sh" "$BIN" 2>/dev/null; then
   targets+=("$BIN")
 fi
 if [ "$PURGE" = 1 ]; then
-  targets+=("$CONFIG/comuta" "$STATE/comuta" "$CACHE/comuta")
+  targets+=("$DATA/applications/comuta.desktop" "$CONFIG/comuta" "$STATE/comuta" "$CACHE/comuta")
 fi
 
 existing=()
@@ -52,4 +53,4 @@ if [ "$YES" = 0 ]; then
 fi
 rm -rf -- "${existing[@]}"
 echo "comuta removed."
-[ "$PURGE" = 1 ] || echo "Your workspaces and settings in $CONFIG/comuta were kept (use --purge to delete them)."
+[ "$PURGE" = 1 ] || echo "Your workspaces, settings and app menu entry were kept (use --purge to delete them)."

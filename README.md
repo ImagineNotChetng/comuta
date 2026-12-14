@@ -170,33 +170,27 @@ environment, or pipx or uv, which create one for you.
 
 ## Uninstall
 
-If you installed with the script, run this from the cloned folder:
+Uninstall with the tool you installed with:
 
-```bash
-scripts/uninstall.sh
-```
+| Installed with | Uninstall |
+|---|---|
+| pipx | `pipx uninstall comuta` |
+| uv | `uv tool uninstall comuta` |
+| pip | `pip uninstall comuta` with the same pip, or delete the virtual environment |
+| Install script | `scripts/uninstall.sh`, or `~/.local/share/comuta/uninstall.sh` if you deleted the cloned folder |
 
-If you already deleted the cloned folder, use the copy that the installer saved:
+All of them remove only the program and the `comuta` command. Your workspaces,
+settings and the app menu entry stay, so a reinstall picks up where you left off.
 
-```bash
-~/.local/share/comuta/uninstall.sh
-```
-
-It removes the program, the `comuta` command and the menu entry if `comuta --setup` created one. Your workspaces and settings stay.
-
-To remove everything comuta created, add `--purge`:
+To remove everything comuta created, the install script's uninstaller has `--purge`:
 
 ```bash
 scripts/uninstall.sh --purge
 ```
 
-This also deletes `~/.config/comuta` (the starter workspace and your trust decisions), `~/.local/state/comuta` (recent workspaces) and `~/.cache/comuta` (logs).
-Workspace files you keep in your own folders, such as a project's `comuta.yaml`, are never touched.
-
-If you installed with pipx or uv, uninstall with `pipx uninstall comuta` or `uv tool uninstall comuta`.
-If you installed with pip, run `pip uninstall comuta` with the same pip, or delete the virtual environment.
-These only remove the program. If you ran `comuta --setup`, remove the menu entry too, and delete the
-settings if you want them gone:
+This also deletes the app menu entry, `~/.config/comuta` (the starter workspace
+and your trust decisions), `~/.local/state/comuta` (recent workspaces) and
+`~/.cache/comuta` (logs). With the other methods, delete them yourself:
 
 ```bash
 rm -f ~/.local/share/applications/comuta.desktop
@@ -205,6 +199,8 @@ rm -f ~/.local/share/applications/comuta.desktop
 ```bash
 rm -rf ~/.config/comuta ~/.local/state/comuta ~/.cache/comuta
 ```
+
+Workspace files you keep in your own folders, such as a project's `comuta.yaml`, are never touched.
 
 ## Your first workspace
 
