@@ -2,6 +2,7 @@
 
 [![CI](https://github.com/musaburak/comuta/actions/workflows/ci.yml/badge.svg)](https://github.com/musaburak/comuta/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/musaburak/comuta?sort=semver)](https://github.com/musaburak/comuta/releases)
+[![PyPI](https://img.shields.io/pypi/v/comuta)](https://pypi.org/project/comuta/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 **Your everyday terminal commands, one click away.**
@@ -93,20 +94,34 @@ To upgrade, update the clone and run the script again. It keeps your workspaces.
 git pull && scripts/install.sh
 ```
 
-### With uv or pipx
+### From PyPI, with pipx or uv
 
-If you already use one of these tools:
+If you use [pipx](https://pipx.pypa.io/) or [uv](https://docs.astral.sh/uv/):
 
 ```bash
-uv tool install git+https://github.com/musaburak/comuta.git
+pipx install comuta
 ```
+
+```bash
+uv tool install comuta
+```
+
+Both install comuta into its own environment and put the `comuta` command on
+your `PATH`. Upgrade with `pipx upgrade comuta` or `uv tool upgrade comuta`.
+
+A plain `pip install comuta` works inside a virtual environment. On most current
+distributions, installing into the system Python with pip is blocked
+("externally-managed-environment"); use pipx or uv instead.
+
+These install only the `comuta` command, without a menu entry. To get a first
+workspace, start `comuta` and create one in the **New** tab of the picker, or
+copy one of the [examples](examples/).
+
+To try the development version from the `main` branch:
 
 ```bash
 pipx install git+https://github.com/musaburak/comuta.git
 ```
-
-To install a specific release, add its tag: `git+https://github.com/musaburak/comuta.git@v0.1.0`.
-These install only the `comuta` command. To get a first workspace, start `comuta` and create one in the **New** tab of the picker, or copy one of the [examples](examples/).
 
 ## Uninstall
 
@@ -133,7 +148,7 @@ scripts/uninstall.sh --purge
 This also deletes `~/.config/comuta` (the starter workspace, your recent workspaces and trust decisions) and `~/.cache/comuta` (logs).
 Workspace files you keep in your own folders, such as a project's `comuta.yaml`, are never touched.
 
-If you installed with uv or pipx, uninstall with `uv tool uninstall comuta` or `pipx uninstall comuta`.
+If you installed with pipx or uv, uninstall with `pipx uninstall comuta` or `uv tool uninstall comuta`.
 Then delete the settings yourself if you want them gone:
 
 ```bash

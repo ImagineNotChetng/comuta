@@ -54,10 +54,14 @@ Pushing the tag starts the [release workflow](../.github/workflows/release.yml):
 
 1. It runs the full test suite.
 2. It checks that the tag matches `__version__`.
-3. It builds the wheel and the source archive.
-4. It creates a GitHub release with the changelog section as release notes and
+3. It points the relative links and images of the README at GitHub, at the
+   release tag, so they work on the PyPI page. This happens only in the
+   workflow's own checkout; the README in the repository is not changed.
+4. It builds the wheel and the source archive and checks them with
+   `twine check`.
+5. It creates a GitHub release with the changelog section as release notes and
    the two files attached.
-5. If enabled, it publishes the package to PyPI.
+6. If enabled, it publishes the package to PyPI.
 
 Follow it in the **Actions** tab of the repository.
 
@@ -79,21 +83,29 @@ git push origin :refs/tags/v0.2.0 && git tag -d v0.2.0
 Never reuse a version number that reached PyPI. Publish the next PATCH version
 instead.
 
-## Publishing to PyPI (optional, off for now)
+## Publishing to PyPI
 
-The workflow can also publish to [PyPI](https://pypi.org/), so users can run
-`uv tool install comuta` or `pipx install comuta`. It uses
+The workflow publishes to [PyPI](https://pypi.org/), so users can run
+`pipx install comuta` or `uv tool install comuta`. It uses
 [Trusted Publishing](https://docs.pypi.org/trusted-publishers/), so no API token
-is stored. To turn it on, once:
+is stored. It is off until it is set up, once:
 
-1. Make sure the final project name is free on PyPI. Once published, a name
-   stays taken.
-2. On PyPI, go to **Your projects → Publishing → Add a new pending publisher**
-   and enter: owner `musaburak`, repository `comuta`, workflow `release.yml`,
-   environment `pypi`.
+1. Create a PyPI account and turn on two-factor authentication.
+2. On PyPI, go to **Your account → Publishing** and add a pending publisher on
+   the GitHub tab:
+
+   | Field | Value |
+   |---|---|
+   | PyPI Project Name | `comuta` |
+   | Owner | `musaburak` (the GitHub user, not a display name) |
+   | Repository name | `comuta` |
+   | Workflow name | `release.yml` |
+   | Environment name | `pypi` |
+
 3. On GitHub, go to **Settings → Environments** and create an environment named
    `pypi`. Optionally require your approval for it.
 4. On GitHub, go to **Settings → Secrets and variables → Actions → Variables**
    and add the repository variable `PUBLISH_TO_PYPI` with the value `true`.
 
-The next release is then published to PyPI too.
+The next release is then published to PyPI too. The screenshots on the PyPI
+page load from GitHub, so they show only while the repository is public.
