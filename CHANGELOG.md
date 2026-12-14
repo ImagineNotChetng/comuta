@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-14
+
 ### Added
 - `comuta prompt` prints a guide for AI agents that write workspace files: what comuta does, the format and its rules, and your system (OS, shell, terminal). Ask your agent to run it; it asks you a few short questions, writes the file and checks it with `comuta check`.
 - comuta has an icon. `comuta setup` installs it and points the app menu entry at it, also an entry made by 0.2.0 (run `comuta setup` again); `comuta purge` removes it.
@@ -54,6 +56,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Linux support. Experimental macOS support (BSD `script`, Terminal.app).
 - Released under the MIT License.
 
-[Unreleased]: https://github.com/musaburak/comuta/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/musaburak/comuta/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/musaburak/comuta/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/musaburak/comuta/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/musaburak/comuta/releases/tag/v0.1.0
