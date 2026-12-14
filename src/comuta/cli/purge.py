@@ -13,7 +13,10 @@ from ..paths import tilde
 
 def purge_targets() -> list[Path]:
     """Everything comuta and `comuta setup` create outside the program itself."""
-    return [paths.DESKTOP_FILE, paths.CONFIG_HOME / "comuta", paths.STATE_HOME / "comuta", paths.CACHE_HOME / "comuta"]
+    return [
+        paths.DESKTOP_FILE, paths.ICON_FILE,
+        paths.CONFIG_HOME / "comuta", paths.STATE_HOME / "comuta", paths.CACHE_HOME / "comuta",
+    ]
 
 
 def run(yes: bool = False) -> None:

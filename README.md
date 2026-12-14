@@ -1,3 +1,5 @@
+<img src="src/comuta/icon.svg" alt="" width="96" height="96" align="right">
+
 # comuta
 
 [![CI](https://github.com/musaburak/comuta/actions/workflows/ci.yml/badge.svg)](https://github.com/musaburak/comuta/actions/workflows/ci.yml)
@@ -83,6 +85,7 @@ comuta setup
 |---|---|
 | `~/.config/comuta/commands.yaml` | The starter workspace |
 | `~/.local/share/applications/comuta.desktop` | An app menu entry (Linux only) |
+| `~/.local/share/icons/hicolor/scalable/apps/comuta.svg` | The icon of the menu entry (Linux only) |
 
 It never overwrites a file that already exists. You can also skip it and create
 your first workspace in the **New** tab of the workspace picker.

@@ -281,6 +281,9 @@ def test_setup_creates_starter_and_menu_entry_once(tmp_path):
     if sys.platform != "darwin":
         desktop = (tmp_path / "data/applications/comuta.desktop").read_text()
         assert "Terminal=true" in desktop and "-m comuta" in desktop  # started as python -m comuta
+        assert "Icon=comuta\n" in desktop
+        icon = tmp_path / "data/icons/hicolor/scalable/apps/comuta.svg"
+        assert icon.read_text() == cli_setup.icon_svg()
 
     starter.write_text("groups: [{name: Mine, buttons: [{name: A, cmd: 'true'}]}]")
     again = _cli_in(tmp_path, "setup")
@@ -305,6 +308,7 @@ def test_purge_deletes_what_comuta_created_and_asks_first(tmp_path):
     created = [tmp_path / "config/comuta", tmp_path / "state/comuta", tmp_path / "cache/comuta"]
     if sys.platform != "darwin":
         created.append(tmp_path / "data/applications/comuta.desktop")
+        created.append(tmp_path / "data/icons/hicolor/scalable/apps/comuta.svg")
     assert all(p.exists() for p in created)
 
     refused = _cli_in(tmp_path, "purge")  # no terminal to confirm on
@@ -315,6 +319,29 @@ def test_purge_deletes_what_comuta_created_and_asks_first(tmp_path):
     assert out.returncode == 0, out.stderr
     assert not any(p.exists() for p in created)
     assert "Nothing to delete" in _cli_in(tmp_path, "purge", "--yes").stdout
+
+
+@pytest.mark.skipif(sys.platform == "darwin", reason="the menu entry and icon are Linux only")
+def test_setup_gives_a_0_2_0_menu_entry_the_icon_and_keeps_the_icon_current(tmp_path):
+    entry = tmp_path / "data/applications/comuta.desktop"
+    entry.parent.mkdir(parents=True)
+    entry.write_text("[Desktop Entry]\nName=comuta\nExec=comuta\nIcon=utilities-terminal\n")
+    icon = tmp_path / "data/icons/hicolor/scalable/apps/comuta.svg"
+    icon.parent.mkdir(parents=True)
+    icon.write_text("<svg>old</svg>")
+    out = _cli_in(tmp_path, "setup")
+    assert "now with the comuta icon" in out.stdout and "icon:              updated" in out.stdout
+    assert entry.read_text() == "[Desktop Entry]\nName=comuta\nExec=comuta\nIcon=comuta\n"
+    assert icon.read_text() == cli_setup.icon_svg()
+
+    entry.write_text("[Desktop Entry]\nName=my comuta\nIcon=utilities-terminal\n")  # the user's own
+    _cli_in(tmp_path, "setup")
+    assert "Icon=utilities-terminal" in entry.read_text()
+
+
+def test_icon_ships_with_the_package():
+    svg = cli_setup.icon_svg()
+    assert svg.startswith("<svg") and 'viewBox="0 0 128 128"' in svg
 
 
 def test_starter_ships_with_the_package_for_each_system():

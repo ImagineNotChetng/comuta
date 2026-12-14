@@ -88,6 +88,7 @@ jobs:
           test ! -e "$HOME/.config/comuta"         # the script installs only the program
           comuta setup
           test -f "$HOME/.local/share/applications/comuta.desktop"
+          test -f "$HOME/.local/share/icons/hicolor/scalable/apps/comuta.svg"
           comuta check | grep -q 'OK, workspace "My computer"'
           test -f "$HOME/.local/state/comuta/recent.yaml"
           scripts/install.sh                       # upgrade keeps the workspace
@@ -100,6 +101,7 @@ jobs:
           comuta purge --yes                     # settings, state, cache, menu entry
           test ! -e "$HOME/.config/comuta" && test ! -e "$HOME/.local/state/comuta"
           test ! -e "$HOME/.cache/comuta" && test ! -e "$HOME/.local/share/applications/comuta.desktop"
+          test ! -e "$HOME/.local/share/icons/hicolor/scalable/apps/comuta.svg"
           comuta --version                         # the program is still there
           scripts/uninstall.sh --yes
           test ! -e "$HOME/.local/share/comuta" && test ! -e "$HOME/.local/bin/comuta"
@@ -114,5 +116,7 @@ jobs:
           "$RUNNER_TEMP/pipvenv/bin/comuta" setup
           "$RUNNER_TEMP/pipvenv/bin/comuta" check | grep -q 'OK, workspace "My computer"'
           grep -q "^Exec=$RUNNER_TEMP/pipvenv/bin/comuta$" "$HOME/.local/share/applications/comuta.desktop"
+          grep -q "^Icon=comuta$" "$HOME/.local/share/applications/comuta.desktop"
+          test -f "$HOME/.local/share/icons/hicolor/scalable/apps/comuta.svg"   # shipped in the wheel
           "$RUNNER_TEMP/pipvenv/bin/comuta" purge --yes
           test ! -e "$HOME/.config/comuta" && test ! -e "$HOME/.local/share/applications/comuta.desktop"

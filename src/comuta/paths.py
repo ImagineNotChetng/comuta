@@ -32,6 +32,7 @@ RECENT_FILE = STATE_HOME / "comuta" / "recent.yaml"  # recently opened workspace
 
 
 DESKTOP_FILE = DATA_HOME / "applications" / "comuta.desktop"
+ICON_FILE = DATA_HOME / "icons" / "hicolor" / "scalable" / "apps" / "comuta.svg"
 
 
 OLD_REGISTRY_FILE = CONFIG_HOME / "comuta" / "workspaces.yaml"  # 0.1.0 kept both in one file
