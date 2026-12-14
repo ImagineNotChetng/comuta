@@ -62,9 +62,12 @@ jobs:
           test -d "$HOME/.config/comuta"         # settings are kept
           test -f "$HOME/.local/share/applications/comuta.desktop"   # and the menu entry
           scripts/install.sh
-          scripts/uninstall.sh --purge --yes
-          test ! -e "$HOME/.config/comuta" && test ! -e "$HOME/.local/share/comuta"
-          test ! -e "$HOME/.local/state/comuta" && test ! -e "$HOME/.local/share/applications/comuta.desktop"
+          comuta --purge --yes                     # settings, state, cache, menu entry
+          test ! -e "$HOME/.config/comuta" && test ! -e "$HOME/.local/state/comuta"
+          test ! -e "$HOME/.cache/comuta" && test ! -e "$HOME/.local/share/applications/comuta.desktop"
+          comuta --version                         # the program is still there
+          scripts/uninstall.sh --yes
+          test ! -e "$HOME/.local/share/comuta" && test ! -e "$HOME/.local/bin/comuta"
       - name: pip install, then comuta --setup, in a throwaway home
         run: |
           unset XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME XDG_STATE_HOME
@@ -76,3 +79,5 @@ jobs:
           "$RUNNER_TEMP/pipvenv/bin/comuta" --setup
           "$RUNNER_TEMP/pipvenv/bin/comuta" --check | grep -q 'OK, workspace "My computer"'
           grep -q "^Exec=$RUNNER_TEMP/pipvenv/bin/comuta$" "$HOME/.local/share/applications/comuta.desktop"
+          "$RUNNER_TEMP/pipvenv/bin/comuta" --purge --yes
+          test ! -e "$HOME/.config/comuta" && test ! -e "$HOME/.local/share/applications/comuta.desktop"

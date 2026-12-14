@@ -1756,7 +1756,7 @@ def own_command() -> list[str]:
 
 
 def setup(registry: Registry, desktop: Path = DESKTOP_FILE, starter: Path = DEFAULT_CONFIG) -> None:
-    """--setup: what scripts/install.sh adds on top of the program, for pip, pipx and uv installs."""
+    """--setup: the starter workspace and the app menu entry, for every install method."""
     if starter.exists():
         print(f"starter workspace: kept {tilde(starter)}")
     else:
@@ -1782,6 +1782,34 @@ def setup(registry: Registry, desktop: Path = DESKTOP_FILE, starter: Path = DEFA
             "Categories=Utility;System;\n"
         )
         print(f"app menu entry:    created {tilde(desktop)}")
+
+
+def purge_targets() -> list[Path]:
+    """Everything comuta and `comuta --setup` create outside the program itself."""
+    return [DESKTOP_FILE, CONFIG_HOME / "comuta", STATE_HOME / "comuta", CACHE_HOME / "comuta"]
+
+
+def purge(yes: bool = False) -> None:
+    """--purge: delete the menu entry, settings, state and cache. The program stays."""
+    existing = [t for t in purge_targets() if t.exists() or t.is_symlink()]
+    if not existing:
+        print("Nothing to delete - comuta has no menu entry, settings or cache here.")
+        return
+    print("This deletes:")
+    for target in existing:
+        print(f"  {tilde(target)}")
+    print("Your workspace files in other folders, such as a project's comuta.yaml, are not touched.")
+    if not yes:
+        if not sys.stdin.isatty():
+            sys.exit("comuta: not deleting anything without confirmation - add --yes")
+        if input("Continue? [y/N] ").strip().lower() not in ("y", "yes"):
+            sys.exit("Cancelled.")
+    for target in existing:
+        if target.is_dir() and not target.is_symlink():
+            shutil.rmtree(target)
+        else:
+            target.unlink()
+    print("Deleted. To remove the program too, uninstall it the way you installed it.")
 
 
 def check(workspace: Path | None, registry: Registry) -> None:
@@ -1821,9 +1849,16 @@ def main() -> None:
     parser.add_argument("-c", "--config", type=Path, help=argparse.SUPPRESS)  # old name of the argument
     parser.add_argument("--check", action="store_true", help="validate a workspace file and show what comuta will use")
     parser.add_argument("--setup", action="store_true",
-                        help="create the starter workspace and an app menu entry (for pip, pipx and uv installs)")
+                        help="create the starter workspace and an app menu entry (run it once after installing)")
+    parser.add_argument("--purge", action="store_true",
+                        help="delete the app menu entry, settings, recent workspaces and cache (run it before uninstalling)")
+    parser.add_argument("-y", "--yes", action="store_true", help="with --purge: do not ask for confirmation")
     parser.add_argument("--version", action="version", version=f"comuta {__version__}")
     args = parser.parse_args()
+
+    if args.purge:
+        purge(args.yes)  # before the migrations below, which would only create files to delete
+        return
 
     migrate_legacy_config()
     registry = Registry()

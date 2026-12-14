@@ -8,11 +8,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 - `comuta --setup` creates the starter workspace and the app menu entry. It works the same however comuta was installed and never overwrites existing files.
+- `comuta --purge` deletes the app menu entry, settings, recent workspaces and cache, for every install method. Run it before uninstalling; it asks first unless you add `--yes`.
 
 ### Changed
 - Recent workspaces moved to `~/.local/state/comuta/recent.yaml` and trust decisions to `~/.config/comuta/trust.yaml`, following the XDG Base Directory Specification. The old `~/.config/comuta/workspaces.yaml` is split automatically on the first start.
 - `comuta --check` without a starter workspace explains how to check another file or create one, and still shows the detected shell and terminals, instead of failing.
-- `scripts/uninstall.sh` removes only the program, like `pipx uninstall`. The app menu entry is now removed only with `--purge`, which also deletes `~/.local/state/comuta`.
+- `scripts/uninstall.sh` removes only the program, like `pipx uninstall`, and keeps the app menu entry. Its `--purge` option moved into comuta.
 - `scripts/install.sh` now only installs the program, like pipx and uv: it no longer creates the starter workspace and the app menu entry (run `comuta --setup`), and its `--no-desktop` option is gone.
 - The quick start installs from PyPI with pipx.
 - The starter workspace ships inside the package (`src/comuta/starter.yaml`) instead of `examples/`.

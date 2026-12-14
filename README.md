@@ -182,23 +182,17 @@ Uninstall with the tool you installed with:
 All of them remove only the program and the `comuta` command. Your workspaces,
 settings and the app menu entry stay, so a reinstall picks up where you left off.
 
-To remove everything comuta created, the install script's uninstaller has `--purge`:
+To remove everything comuta created, run this **before** you uninstall, while
+the `comuta` command still exists:
 
 ```bash
-scripts/uninstall.sh --purge
+comuta --purge
 ```
 
-This also deletes the app menu entry, `~/.config/comuta` (the starter workspace
-and your trust decisions), `~/.local/state/comuta` (recent workspaces) and
-`~/.cache/comuta` (logs). With the other methods, delete them yourself:
-
-```bash
-rm -f ~/.local/share/applications/comuta.desktop
-```
-
-```bash
-rm -rf ~/.config/comuta ~/.local/state/comuta ~/.cache/comuta
-```
+It lists what it deletes and asks first: the app menu entry,
+`~/.config/comuta` (the starter workspace and your trust decisions),
+`~/.local/state/comuta` (recent workspaces) and `~/.cache/comuta` (logs).
+The program itself stays until you uninstall it.
 
 Workspace files you keep in your own folders, such as a project's `comuta.yaml`, are never touched.
 

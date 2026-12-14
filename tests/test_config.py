@@ -161,7 +161,7 @@ def test_forget_drops_recent_entry_and_trust(registry):
 
 def _cli_in(home: Path, *args: str) -> subprocess.CompletedProcess:
     env = {**os.environ, **{f"XDG_{k}_HOME": str(home / k.lower()) for k in ("CONFIG", "CACHE", "STATE", "DATA")}}
-    return subprocess.run([sys.executable, "-m", "comuta", *args], capture_output=True, text=True, timeout=60, env=env)
+    return subprocess.run([sys.executable, "-m", "comuta", *args], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=60, env=env)
 
 
 def test_check_without_starter_explains_instead_of_failing(tmp_path):
@@ -197,6 +197,24 @@ def test_menu_entry_starts_the_command_comuta_was_started_as(tmp_path, monkeypat
     assert cp.desktop_quote(str(exe)) == f'"{exe}"'
     monkeypatch.setattr(sys, "argv", ["/x/comuta/__main__.py"])
     assert cp.own_command() == [sys.executable, "-m", "comuta"]
+
+
+def test_purge_deletes_what_comuta_created_and_asks_first(tmp_path):
+    assert _cli_in(tmp_path, "--setup").returncode == 0
+    (tmp_path / "cache/comuta").mkdir(parents=True)
+    created = [tmp_path / "config/comuta", tmp_path / "state/comuta", tmp_path / "cache/comuta"]
+    if sys.platform != "darwin":
+        created.append(tmp_path / "data/applications/comuta.desktop")
+    assert all(p.exists() for p in created)
+
+    refused = _cli_in(tmp_path, "--purge")  # no terminal to confirm on
+    assert refused.returncode != 0 and "--yes" in refused.stderr
+    assert all(p.exists() for p in created)
+
+    out = _cli_in(tmp_path, "--purge", "--yes")
+    assert out.returncode == 0, out.stderr
+    assert not any(p.exists() for p in created)
+    assert "Nothing to delete" in _cli_in(tmp_path, "--purge", "--yes").stdout
 
 
 def test_starter_ships_with_the_package():
