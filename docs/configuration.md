@@ -158,11 +158,11 @@ settings:
 
 | Path | Content |
 |---|---|
-| `~/.config/comuta/commands.yaml` | Starter workspace created by `scripts/install.sh` or `comuta --setup` |
+| `~/.config/comuta/commands.yaml` | Starter workspace created by `comuta --setup` |
 | `~/.config/comuta/trust.yaml` | Which workspaces you trusted or opened in restricted mode. comuta manages this file. |
 | `~/.local/state/comuta/recent.yaml` | Recently opened workspaces. comuta manages this file. |
 | `~/.cache/comuta/` | `detached.log` and temporary files |
-| `~/.local/share/applications/comuta.desktop` | App menu entry created by `scripts/install.sh` or `comuta --setup` (Linux) |
+| `~/.local/share/applications/comuta.desktop` | App menu entry created by `comuta --setup` (Linux) |
 
 These follow the [XDG Base Directory Specification](https://specifications.freedesktop.org/basedir-spec/latest/):
 `$XDG_CONFIG_HOME`, `$XDG_STATE_HOME`, `$XDG_CACHE_HOME` and `$XDG_DATA_HOME`

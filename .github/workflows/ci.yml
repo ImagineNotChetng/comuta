@@ -49,14 +49,19 @@ jobs:
           mkdir -p "$HOME"
           scripts/install.sh
           comuta --version
-          comuta --check
+          comuta --check | grep -q "No starter workspace"
+          test ! -e "$HOME/.config/comuta"         # the script installs only the program
+          comuta --setup
+          test -f "$HOME/.local/share/applications/comuta.desktop"
+          comuta --check | grep -q 'OK, workspace "My computer"'
           test -f "$HOME/.local/state/comuta/recent.yaml"
           scripts/install.sh                       # upgrade keeps the workspace
           test -f "$HOME/.config/comuta/commands.yaml"
           "$HOME/.local/share/comuta/uninstall.sh" --yes
           test ! -e "$HOME/.local/bin/comuta"
           test -d "$HOME/.config/comuta"         # settings are kept
-          scripts/install.sh --no-desktop
+          test ! -e "$HOME/.local/share/applications/comuta.desktop"
+          scripts/install.sh
           scripts/uninstall.sh --purge --yes
           test ! -e "$HOME/.config/comuta" && test ! -e "$HOME/.local/share/comuta"
           test ! -e "$HOME/.local/state/comuta"

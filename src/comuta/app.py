@@ -1831,10 +1831,6 @@ def main() -> None:
     if args.setup:
         setup(registry)
         return
-    if not registry.exists() and DEFAULT_CONFIG.is_file():
-        # First run with workspaces: keep the config created by install.sh as a trusted recent workspace.
-        registry.set_trusted(DEFAULT_CONFIG.resolve(), True)
-        registry.touch(DEFAULT_CONFIG.resolve())
 
     workspace: Path | None = args.workspace or args.config
     if workspace is not None:

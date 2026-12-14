@@ -38,18 +38,22 @@ and full-screen programs like `htop` all work.
 ## Quick start
 
 ```bash
-git clone https://github.com/musaburak/comuta.git
+pipx install comuta
 ```
 
 ```bash
-cd comuta && scripts/install.sh
+comuta --setup
 ```
 
 ```bash
 comuta
 ```
 
-1. The workspace picker opens. Choose **My computer**, the starter workspace that `scripts/install.sh` created.
+No pipx? `uv tool install comuta` works the same way, and [Installation](#installation)
+has the other methods. `comuta --setup` creates a starter workspace and an app
+menu entry.
+
+1. The workspace picker opens. Choose **My computer**, the starter workspace that `comuta --setup` created.
 2. Move to **Disk usage** and press `Enter`. The result appears on the right.
 3. Type `/proc` and press `Enter` to jump to **Process monitor**, then `Enter` again. `htop` (or `top`) takes over the terminal. Press `q` to come back.
 4. Press `e` to edit the workspace in your editor. Save it, and the buttons update.
@@ -62,19 +66,23 @@ comuta
 
 Pick one of these:
 
-| Method | Command | App menu entry | Starter workspace | Uninstall |
-|---|---|---|---|---|
-| [Install script](#with-the-install-script) | `scripts/install.sh` | ✅ (Linux) | ✅ | `scripts/uninstall.sh` |
-| [pipx or uv](#from-pypi-with-pipx-or-uv) | `pipx install comuta` | with `comuta --setup` | with `comuta --setup` | `pipx uninstall comuta` |
-| [pip](#with-pip) | `pip install comuta` in a virtual environment | with `comuta --setup` | with `comuta --setup` | `pip uninstall comuta` |
+| Method | Command | Installs from | Uninstall |
+|---|---|---|---|
+| [pipx or uv](#from-pypi-with-pipx-or-uv) | `pipx install comuta` or `uv tool install comuta` | PyPI | `pipx uninstall comuta` / `uv tool uninstall comuta` |
+| [pip](#with-pip) | `pip install comuta` in a virtual environment | PyPI | `pip uninstall comuta` |
+| [Install script](#with-the-install-script) | `scripts/install.sh` | a clone of this repository | `scripts/uninstall.sh` |
 
-All three give you the same `comuta` command. pip, pipx and uv only install
-the program. Run this once afterwards to get the menu entry and the starter
-workspace too:
+All of them install the same program into a Python environment and give you
+the `comuta` command, nothing else. Then run this once:
 
 ```bash
 comuta --setup
 ```
+
+| `comuta --setup` creates | What it is |
+|---|---|
+| `~/.config/comuta/commands.yaml` | The starter workspace |
+| `~/.local/share/applications/comuta.desktop` | An app menu entry (Linux only) |
 
 It never overwrites a file that already exists. You can also skip it and create
 your first workspace in the **New** tab of the workspace picker.
@@ -93,17 +101,16 @@ git clone https://github.com/musaburak/comuta.git
 cd comuta && scripts/install.sh
 ```
 
-The script needs no root. It creates these files:
+The script needs no root. Like pipx and uv, it installs comuta into a Python
+environment of its own:
 
 | Created by `scripts/install.sh` | What it is |
 |---|---|
 | `~/.local/share/comuta/venv` | A private Python environment with comuta and its dependencies |
 | `~/.local/share/comuta/uninstall.sh` | A copy of the uninstaller |
 | `~/.local/bin/comuta` | The `comuta` command |
-| `~/.local/share/applications/comuta.desktop` | An app menu entry (Linux; skip it with `--no-desktop`) |
-| `~/.config/comuta/commands.yaml` | The starter workspace, only if the file does not exist yet |
 
-`comuta --setup` creates the last two: the menu entry and the starter workspace.
+Then run `comuta --setup` as above.
 
 This installs the latest development version from the `main` branch. To install
 a [release](https://github.com/musaburak/comuta/releases) instead, check out its
@@ -175,7 +182,7 @@ If you already deleted the cloned folder, use the copy that the installer saved:
 ~/.local/share/comuta/uninstall.sh
 ```
 
-It removes the program, the `comuta` command and the menu entry. Your workspaces and settings stay.
+It removes the program, the `comuta` command and the menu entry if `comuta --setup` created one. Your workspaces and settings stay.
 
 To remove everything comuta created, add `--purge`:
 

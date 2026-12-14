@@ -1,30 +1,25 @@
 #!/usr/bin/env bash
 # Install (or upgrade) comuta for the current user. No root needed.
 #
-#   scripts/install.sh               install / upgrade
-#   scripts/install.sh --no-desktop  skip the app menu entry
+#   scripts/install.sh   install / upgrade
 #
-# What it creates:
+# Like `pipx install` or `uv tool install`, it installs comuta from this folder
+# into a Python environment of its own. What it creates:
 #   ~/.local/share/comuta/venv          Python environment with comuta and its dependencies
 #   ~/.local/share/comuta/uninstall.sh  a copy of the uninstaller
 #   ~/.local/bin/comuta                 the `comuta` command
-#   ~/.local/share/applications/comuta.desktop   app menu entry (Linux)
-#   ~/.config/comuta/commands.yaml      starter workspace (only if it does not exist)
 #
+# Afterwards, `comuta --setup` adds the starter workspace and an app menu entry.
 # Remove everything again with scripts/uninstall.sh (add --purge to also delete your settings).
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"  # repository root
 DATA="${XDG_DATA_HOME:-$HOME/.local/share}"
-CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}"
 VENV="$DATA/comuta/venv"
 BIN="$HOME/.local/bin"
-STARTER="$CONFIG/comuta/commands.yaml"
-DESKTOP=1
 
 for arg in "$@"; do
   case "$arg" in
-    --no-desktop) DESKTOP=0 ;;
     -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) echo "unknown option: $arg (see --help)" >&2; exit 2 ;;
   esac
@@ -65,37 +60,10 @@ exec "$VENV/bin/comuta" "\$@"
 LAUNCHER
 chmod +x "$BIN/comuta"
 
-# --- App menu entry (Linux desktops) -------------------------------------------
-if [ "$DESKTOP" = 1 ] && [ "$(uname)" != "Darwin" ]; then
-  say "Adding the app menu entry"
-  mkdir -p "$DATA/applications"
-  cat > "$DATA/applications/comuta.desktop" <<DESKTOPFILE
-[Desktop Entry]
-Type=Application
-Name=comuta
-Comment=Keyboard-driven command launcher for the terminal
-Exec=$BIN/comuta
-Icon=utilities-terminal
-Terminal=true
-Categories=Utility;System;
-DESKTOPFILE
-fi
-
-# --- Starter workspace ---------------------------------------------------------
-if [ -d "$CONFIG/cmdpanel" ] && [ ! -e "$CONFIG/comuta" ]; then
-  # comuta was called cmdpanel before its first release; it moves these settings on its first start.
-  say "Found settings of cmdpanel (the old name): $CONFIG/cmdpanel - comuta moves them on its first start"
-elif [ ! -f "$STARTER" ]; then
-  say "Creating your starter workspace: $STARTER"
-  mkdir -p "$(dirname "$STARTER")"
-  cp "$HERE/src/comuta/starter.yaml" "$STARTER"
-else
-  say "Keeping your existing workspace: $STARTER"
-fi
-
 echo
 "$BIN/comuta" --version
 case ":$PATH:" in
-  *":$BIN:"*) echo "Done. Start it with: comuta" ;;
-  *) echo "Done. $BIN is not in your PATH - add it, or start comuta with: $BIN/comuta" ;;
+  *":$BIN:"*) CMD=comuta; echo "Done. Start it with: comuta" ;;
+  *) CMD="$BIN/comuta"; echo "Done. $BIN is not in your PATH - add it, or start comuta with: $CMD" ;;
 esac
+echo "For a starter workspace and an app menu entry, run once: $CMD --setup"
