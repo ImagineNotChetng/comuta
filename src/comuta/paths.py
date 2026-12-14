@@ -13,31 +13,44 @@ from pathlib import Path
 
 CONFIG_HOME = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config")
 
+
 CACHE_HOME = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+
 
 STATE_HOME = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state")
 
+
 DATA_HOME = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share")
+
 
 DEFAULT_CONFIG = CONFIG_HOME / "comuta" / "commands.yaml"
 
+
 TRUST_FILE = CONFIG_HOME / "comuta" / "trust.yaml"  # trust decisions: a setting
+
 
 RECENT_FILE = STATE_HOME / "comuta" / "recent.yaml"  # recently opened workspaces: state
 
+
 DESKTOP_FILE = DATA_HOME / "applications" / "comuta.desktop"
+
 
 OLD_REGISTRY_FILE = CONFIG_HOME / "comuta" / "workspaces.yaml"  # 0.1.0 kept both in one file
 
+
 LOG_DIR = CACHE_HOME / "comuta"
+
 
 LAUNCH_DIR = Path.cwd()  # where comuta was started: default for Search and New
 
+
 LEGACY_CONFIG_DIR = CONFIG_HOME / "cmdpanel"  # comuta was called cmdpanel before 0.1.0
+
 
 def tilde(path: Path | str) -> str:
     text, home = str(path), str(Path.home())
     return "~" + text[len(home):] if text == home or text.startswith(home + os.sep) else text
+
 
 def ago(timestamp: float) -> str:
     if not timestamp:

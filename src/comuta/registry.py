@@ -22,6 +22,7 @@ class WorkspaceEntry:
     trusted: bool | None  # None = never asked, False = restricted mode
     last_used: float
 
+
 class Registry:
     """Known workspaces. Trust decisions are settings and live in
     ~/.config/comuta/trust.yaml; when each workspace was last opened is state
@@ -101,6 +102,7 @@ class Registry:
         if recent.pop(str(path), None) is not None:
             self._save_recent(recent)
 
+
 def migrate_legacy_config(old: Path = paths.LEGACY_CONFIG_DIR, new: Path = paths.OLD_REGISTRY_FILE.parent) -> bool:
     """Move settings from the pre-release name (~/.config/cmdpanel) to ~/.config/comuta, once.
 
@@ -116,6 +118,7 @@ def migrate_legacy_config(old: Path = paths.LEGACY_CONFIG_DIR, new: Path = paths
         registry_file.write_text(registry_file.read_text().replace(old_prefix, new_prefix))
     print(f"comuta: moved your settings from {tilde(old)} to {tilde(new)}", file=sys.stderr)
     return True
+
 
 def migrate_registry(old: Path = paths.OLD_REGISTRY_FILE, registry: Registry | None = None) -> bool:
     """Split 0.1.0's workspaces.yaml into trust decisions (config) and recents (state), once."""

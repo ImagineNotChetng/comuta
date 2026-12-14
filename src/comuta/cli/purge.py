@@ -15,6 +15,7 @@ def purge_targets() -> list[Path]:
     """Everything comuta and `comuta --setup` create outside the program itself."""
     return [paths.DESKTOP_FILE, paths.CONFIG_HOME / "comuta", paths.STATE_HOME / "comuta", paths.CACHE_HOME / "comuta"]
 
+
 def run(yes: bool = False) -> None:
     """--purge: delete the menu entry, settings, state and cache. The program stays."""
     existing = [t for t in purge_targets() if t.exists() or t.is_symlink()]

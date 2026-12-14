@@ -47,6 +47,7 @@ class Job:
             t.append(f"  exit {self.rc}", style="red")
         return t
 
+
 class JobItem(ListItem):
     def __init__(self, job: Job) -> None:
         self.job = job
@@ -55,6 +56,7 @@ class JobItem(ListItem):
 
     def refresh_label(self) -> None:
         self.text.update(self.job.label())
+
 
 class CommandItem(Static, can_focus=True):
     """One clickable command. Click = run, Ctrl/Shift+click or Space = mark."""
@@ -116,6 +118,7 @@ class CommandItem(Static, can_focus=True):
         else:
             self.action_run()
 
+
 class JobList(ListView):
     """The Jobs panel. `k` (kill) only exists here, and only while the highlighted job is running."""
 
@@ -145,8 +148,10 @@ class JobList(ListView):
         if job := self.running_job():
             self.app.kill_job(job)
 
+
 class OutputLog(RichLog):
     """The Output panel."""
+
 
 class CommandList(VerticalScroll, can_focus=False):
     """The command panel. Clicking anywhere in it (a group title, empty space)

@@ -36,7 +36,9 @@ MAC_TERMINALS: list[list[str]] = [
     ["wezterm", "start", "--"],
 ]
 
+
 MAC_APP_TERMINAL = "Terminal"  # fallback on macOS: open a .command file in Terminal.app
+
 
 @lru_cache(maxsize=None)
 def script_flavor() -> str | None:
@@ -53,6 +55,7 @@ def script_flavor() -> str | None:
     # BusyBox and others have a different interface: run unrecorded instead.
     return "util-linux" if "util-linux" in (out.stdout + out.stderr) else None
 
+
 def terminal_argv(shell: str, script: str, typescript: Path) -> list[str]:
     """argv that runs `script` interactively in this terminal, recording it if possible."""
     flavor = script_flavor()
@@ -63,15 +66,18 @@ def terminal_argv(shell: str, script: str, typescript: Path) -> list[str]:
         return ["script", "-q", str(typescript), shell, "-i", "-c", script]
     return [shell, "-i", "-c", script]
 
+
 def detect_terminal() -> list[str] | None:
     for candidate in MAC_TERMINALS if IS_MAC else LINUX_TERMINALS:
         if shutil.which(candidate[0]):
             return candidate
     return ["open", "-a", MAC_APP_TERMINAL] if IS_MAC else None
 
+
 # Keeps the window open after the command and shows its exit code. Runs under
 # /bin/sh so it works whatever the user's shell is (bash, zsh, fish...).
 WINDOW_WRAPPER = '"$1" -i -c "$2"; rc=$?; echo; printf "[exit %s] Press Enter to close " "$rc"; read _'
+
 
 def new_window_argv(terminal: str | None, payload: list[str], cwd: str | None, scratch: Path) -> list[str]:
     """argv that runs `payload` in a new terminal window. Raises LookupError if no terminal is found."""
@@ -87,9 +93,11 @@ def new_window_argv(terminal: str | None, payload: list[str], cwd: str | None, s
         return [*term, str(scratch)]
     return [*term, *payload]
 
+
 def window_argv(terminal: str | None, shell: str, script: str, cwd: str | None, scratch: Path) -> list[str]:
     """argv that opens `script` in a new terminal window that stays open afterwards."""
     return new_window_argv(terminal, ["/bin/sh", "-c", WINDOW_WRAPPER, "sh", shell, script], cwd, scratch)
+
 
 def read_typescript(path: Path) -> list[str]:
     """Read a `script` recording, dropping its header/footer lines."""
@@ -103,5 +111,6 @@ def read_typescript(path: Path) -> list[str]:
         for line in lines
         if not line.startswith(("Script started on", "Script done on"))
     ][-MAX_LINES:]
+
 
 MAX_LINES = 5000

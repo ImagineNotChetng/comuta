@@ -33,12 +33,14 @@ class ConfirmScreen(ModalScreen[bool]):
     def action_answer(self, value: bool) -> None:
         self.dismiss(value)
 
+
 @dataclass
 class Choice:
     id: str  # "cancel" dismisses with None
     label: str
     key: str  # single key, or "escape"
     variant: str = "default"
+
 
 class ChoiceScreen(ModalScreen[Optional[str]]):
     """A question with a few buttons, each with its own key. Esc always cancels (None)."""

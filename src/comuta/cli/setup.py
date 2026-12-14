@@ -21,11 +21,13 @@ def starter_text(mac: bool | None = None) -> str:
     mac = terminals.IS_MAC if mac is None else mac
     return files("comuta").joinpath("starters").joinpath("macos.yaml" if mac else "linux.yaml").read_text()
 
+
 def desktop_quote(arg: str) -> str:
     """Quote one argument for the Exec key of a .desktop file."""
     if not re.search(r"""[\s"'\\><~|&;$*?#()`]""", arg):
         return arg
     return '"' + re.sub(r'(["`$\\])', r"\\\1", arg) + '"'
+
 
 def own_command() -> list[str]:
     """How to start this comuta again: its command if it was started as one, else python -m comuta."""
@@ -33,6 +35,7 @@ def own_command() -> list[str]:
     if exe.name == "comuta" and os.access(exe, os.X_OK):
         return [str(exe.absolute())]
     return [sys.executable, "-m", "comuta"]
+
 
 def run(registry: Registry, desktop: Path = paths.DESKTOP_FILE, starter: Path = paths.DEFAULT_CONFIG) -> None:
     """--setup: the starter workspace and the app menu entry, for every install method."""

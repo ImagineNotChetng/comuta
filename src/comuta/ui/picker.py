@@ -34,11 +34,15 @@ SEARCH_SKIP_DIRS = {
     ".Trash", "Library",
 }
 
+
 SEARCH_MAX_DEPTH = 8
+
 
 SEARCH_MAX_DIRS = 50_000
 
+
 SEARCH_MAX_SECONDS = 20
+
 
 NEW_WORKSPACE_TEMPLATE = """\
 # comuta workspace. All options are described in docs/configuration.md
@@ -55,6 +59,7 @@ groups:
       - name: Shell here
         cmd: $SHELL
 """
+
 
 class WorkspaceTree(DirectoryTree):
     """Folder browser for the picker: folders and YAML files only, workspace files marked."""
@@ -112,10 +117,12 @@ class WorkspaceTree(DirectoryTree):
         self.show_hidden = not self.show_hidden
         self.reload()
 
+
 @dataclass
 class PickResult:
     path: Path
     created: bool = False
+
 
 class PickerScreen(ModalScreen[Optional[PickResult]]):
     """Pick a workspace: Recent, Search (a folder and its subfolders), Browse (folder tree) or New."""

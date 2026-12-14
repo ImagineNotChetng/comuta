@@ -15,14 +15,18 @@ import yaml
 
 MODES = ("terminal", "background", "detach", "window")
 
+
 MODE_TAGS = {"terminal": ">_", "background": "bg", "detach": "↗", "window": "⧉"}
 
+
 PROBE_MAX_BYTES = 256_000
+
 
 class ConfigError(Exception):
     def __init__(self, message: str, problems: list[Problem] | None = None) -> None:
         super().__init__(message)
         self.problems = problems or []
+
 
 @dataclass
 class Command:
@@ -63,6 +67,7 @@ class Command:
             return str(self.base_dir)
         return str(self.base_dir / os.path.expanduser(self.cwd))  # an absolute cwd wins over base_dir
 
+
 @dataclass
 class Config:
     name: str
@@ -71,6 +76,7 @@ class Config:
     terminal: str | None  # None = auto-detect
     status_interval: float
 
+
 def workspace_name(path: Path, declared: str | None = None) -> str:
     """`name:` from the file, else the folder name for comuta.yaml/commands.yaml, else the file name."""
     if declared:
@@ -78,6 +84,7 @@ def workspace_name(path: Path, declared: str | None = None) -> str:
     if path.name in ("comuta.yaml", "comuta.yml", "cmdpanel.yaml", "cmdpanel.yml", "commands.yaml", "commands.yml"):
         return path.parent.name or str(path.parent)
     return path.stem
+
 
 # Every key a workspace file may use, per level. Anything else is reported, so a
 # typo like `confim: true` cannot silently turn a safety feature off.
