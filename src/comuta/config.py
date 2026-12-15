@@ -37,6 +37,7 @@ class Command:
     parallel: list[str] | None = None
     status: str | None = None
     confirm: bool = False
+    single: bool = True  # a second press shows the running job instead of starting another one
     cwd: str | None = None
     base_dir: Path = field(default_factory=Path.cwd)  # the workspace file's folder
 
@@ -59,6 +60,11 @@ class Command:
         if self.steps:
             return "  →  ".join(self.steps)
         return "  &  ".join(self.parallel or [])
+
+    @property
+    def key(self) -> tuple[str, str]:
+        """Identifies the button across reloads: its jobs carry this key."""
+        return (self.group, self.name)
 
     def workdir(self) -> str:
         """`cwd` if set (relative to the workspace folder), else the workspace folder."""
@@ -90,7 +96,7 @@ def workspace_name(path: Path, declared: str | None = None) -> str:
 TOP_KEYS = ("name", "settings", "groups")
 SETTINGS_KEYS = ("shell", "terminal", "status_interval")
 GROUP_KEYS = ("name", "buttons")
-BUTTON_KEYS = ("name", "cmd", "steps", "parallel", "mode", "status", "confirm", "cwd")
+BUTTON_KEYS = ("name", "cmd", "steps", "parallel", "mode", "status", "confirm", "single", "cwd")
 LEVELS = {"the top level": TOP_KEYS, "settings": SETTINGS_KEYS, "a group": GROUP_KEYS, "a button": BUTTON_KEYS}
 
 
@@ -292,19 +298,29 @@ def _check_button(c: _Checker, node: yaml.Node, gname: str, index: int, base_dir
     if mode not in MODES:
         c.error(keys["mode"][1], f"{where}unknown mode '{mode}' (use one of {', '.join(MODES)})")
     status = c.text(keys, "status", where)
-    confirm = False
-    if "confirm" in keys:
-        value = c.value(keys["confirm"][1]) if isinstance(keys["confirm"][1], yaml.ScalarNode) else "?"
-        if value is not None and not isinstance(value, bool):
-            c.error(keys["confirm"][1], f"{where}'confirm' must be true or false")
-        confirm = value is True
+    confirm = _flag(c, keys, "confirm", where, default=False)
+    single = _flag(c, keys, "single", where, default=True)
     cwd = c.text(keys, "cwd", where)
     if cwd and not (base_dir / os.path.expanduser(cwd)).is_dir():
         c.warn(keys["cwd"][1], f"{where}folder '{cwd}' does not exist (yet)")
     if not name:
         return None
     return Command(name=name, group=gname, mode=mode, cmd=cmd, steps=steps, parallel=parallel, status=status,
-                   confirm=confirm, cwd=cwd, base_dir=base_dir)
+                   confirm=confirm, single=single, cwd=cwd, base_dir=base_dir)
+
+
+def _flag(c: _Checker, keys: dict, key: str, where: str, default: bool) -> bool:
+    """A true/false key. Wrong values are errors; the default stands in for them."""
+    if key not in keys:
+        return default
+    node = keys[key][1]
+    value = c.value(node) if isinstance(node, yaml.ScalarNode) else "?"
+    if value is None:
+        return default
+    if not isinstance(value, bool):
+        c.error(node, f"{where}'{key}' must be true or false")
+        return default
+    return value
 
 
 def load_config(path: Path) -> Config:

@@ -28,6 +28,8 @@ class Job:
     rc: int | None = None
     lines: list[str] = field(default_factory=list)
     proc: asyncio.subprocess.Process | None = None
+    key: tuple[str, str] | None = None  # the button that started it (Command.key)
+    ready: bool = False  # its button's status check has passed since it started
 
     ICONS = {"running": "⏳", "stopping": "🛑", "ok": "✅", "failed": "❌", "launched": "🚀", "killed": "⛔"}
 
@@ -44,12 +46,14 @@ class Job:
         else:
             self.state = "ok" if rc == 0 else "failed"
 
+    def elapsed(self) -> str:
+        secs = int((self.ended or time.monotonic()) - self.started)
+        return f"{secs // 60}:{secs % 60:02d}"
+
     def label(self) -> Text:
-        end = self.ended or time.monotonic()
-        secs = int(end - self.started)
         t = Text(f"{self.ICONS[self.state]} #{self.id} {self.name}")
         if self.state != "launched":
-            t.append(f"  {secs // 60}:{secs % 60:02d}", style="dim")
+            t.append(f"  {self.elapsed()}", style="dim")
         if self.rc not in (None, 0):
             t.append(f"  exit {self.rc}", style="red")
         return t
@@ -87,19 +91,40 @@ class CommandItem(Static, can_focus=True):
         self.marked = False
         self.status: bool | None = None
 
+    def own_jobs(self) -> list[Job]:
+        """This button's jobs that are still running."""
+        return [j for j in getattr(self.app, "jobs", []) if j.key == self.command.key and j.active]
+
+    def starting(self) -> bool:
+        """Its job runs, but its status check has not passed yet."""
+        running = self.own_jobs()
+        return bool(self.command.status and running and not any(j.ready for j in running))
+
     def render(self) -> Text:
         t = Text()
         t.append(" ● " if self.marked else " ○ ", style="bold yellow" if self.marked else "dim")
         t.append(self.command.name)
         t.append(f"  {MODE_TAGS[self.command.mode]}", style="dim")
+        running = self.own_jobs()
         if self.command.status:
             if self.status is None:
                 t.append("  ?" if getattr(self.app, "restricted", False) else "  …", style="dim")
+            elif self.starting():
+                t.append("  ● starting", style="yellow")
             else:
                 t.append("  ● up" if self.status else "  ● down", style="green" if self.status else "red")
+        elif running:
+            t.append(f"  {Job.ICONS[running[0].state]} {running[0].elapsed()}", style="dim")
         return t
 
     def set_status(self, ok: bool | None) -> None:
+        running = self.own_jobs()
+        if ok and running and not any(j.ready for j in running):
+            for job in running:
+                job.ready = True
+            self.app.notify(f"{self.command.name} is up")
+        elif ok is False and self.status and any(j.ready for j in running):
+            self.app.notify(f"{self.command.name} is down, its job still runs", severity="error")
         self.status = ok
         self.refresh()
 

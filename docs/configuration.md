@@ -96,7 +96,49 @@ Every button needs a `name` and **exactly one** of `cmd`, `steps` or `parallel`.
 | `mode` | string | `terminal` | How to run it. See [Run modes](#run-modes). |
 | `status` | string | | A command whose exit code decides the status dot: `0` shows a green **up**, anything else a red **down**. |
 | `confirm` | boolean | `false` | Ask "Run …?" before running. Use it for anything destructive. |
+| `single` | boolean | `true` | One copy at a time. See [One copy at a time](#one-copy-at-a-time). |
 | `cwd` | string | the workspace file's folder | Working directory. Relative paths are relative to the workspace file's folder. `~` is expanded. |
+
+### Status
+
+The button's dot shows its `status` check and, while the button's own job
+runs, how far that job has come:
+
+| Dot | When |
+|---|---|
+| `● starting` (yellow) | The button's job runs, but the check has not passed since it started. Checked every 2 seconds until it passes. |
+| `● up` (green) | The check passes. |
+| `● down` (red) | The check fails, or takes longer than 5 seconds. If it fails after it passed while the job still runs, you get a notice. |
+| `…` / `?` | The first check has not finished yet / the workspace is restricted. |
+
+A button without `status` shows its running job's time instead, for example
+`⏳ 1:23`.
+
+A service that should run while you work, such as a VPN or a dev server, is
+one `background` button with a `status`:
+
+```yaml
+- name: VPN
+  cmd: ./connect.sh
+  cwd: ~/vpn
+  mode: background
+  status: curl -s -o /dev/null --max-time 3 https://intranet.example.com/
+```
+
+Press it to start, watch the dot go from starting to up, press `k` in the
+Jobs panel to stop it.
+
+### One copy at a time
+
+`single` is on unless a button sets `single: false`:
+
+- **The button's job still runs:** pressing it again shows that job's output
+  instead of starting a second build or a second VPN.
+- **Its `status` already passes, but comuta did not start it:** comuta asks
+  before starting another copy, since the thing may be running outside comuta.
+
+Without `status`, comuta knows only its own jobs: a build started in another
+terminal does not count. With `single: false` every press starts a new job.
 
 ### Examples
 

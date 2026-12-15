@@ -88,6 +88,7 @@ class Comuta(App):
         self.job_items: dict[int, JobItem] = {}
         self.shown_job: Job | None = None
         self.next_job_id = 1
+        self.ticks = 0
         self.status_timer = None
         self.last_command: CommandItem | None = None
 
@@ -308,7 +309,9 @@ class Comuta(App):
         for command in self.config.commands:
             line = f" ○ {command.name}  {MODE_TAGS[command.mode]}"
             if command.status:
-                line += "  ● down"
+                line += "  ● starting"
+            elif command.mode == "background":
+                line += "  ⏳ 0:00"  # the running job's time
             widest = max(widest, cell_len(line), cell_len(command.group))
         # + item padding (2) + border (1) + scrollbar (2)
         self.query_one("#left").styles.width = widest + 5
@@ -322,30 +325,35 @@ class Comuta(App):
             for item in items:
                 item.set_status(None)
             return
-        shell = self.config.shell
+        await asyncio.gather(*(self.check_status(i) for i in items), return_exceptions=True)
 
-        async def check(item: CommandItem) -> None:
-            proc = await asyncio.create_subprocess_exec(
-                shell, "-c", item.command.status,
-                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                cwd=item.command.workdir(), start_new_session=True,
-            )
-            try:
-                rc = await asyncio.wait_for(proc.wait(), 5)
-            except asyncio.TimeoutError:
-                os.killpg(proc.pid, signal.SIGKILL)
-                rc = 1
-            item.set_status(rc == 0)
+    @work(exclusive=True, group="status-starting")
+    async def refresh_starting(self) -> None:
+        """Check starting buttons more often than status_interval, so "up" shows soon."""
+        items = [i for i in self.screen_stack[0].query(CommandItem) if i.starting()]
+        if items and not self.restricted:
+            await asyncio.gather(*(self.check_status(i) for i in items), return_exceptions=True)
 
-        await asyncio.gather(*(check(i) for i in items), return_exceptions=True)
+    async def check_status(self, item: CommandItem) -> None:
+        proc = await asyncio.create_subprocess_exec(
+            self.config.shell, "-c", item.command.status,
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            cwd=item.command.workdir(), start_new_session=True,
+        )
+        try:
+            rc = await asyncio.wait_for(proc.wait(), 5)
+        except asyncio.TimeoutError:
+            os.killpg(proc.pid, signal.SIGKILL)
+            rc = 1
+        item.set_status(rc == 0)
 
     # ------------------------------------------------------------------ jobs
 
     def running_jobs(self) -> list[Job]:
         return [j for j in self.jobs if j.state == "running"]
 
-    def new_job(self, name: str, mode: str) -> Job:
-        job = Job(self.next_job_id, name, mode)
+    def new_job(self, name: str, mode: str, key: tuple[str, str] | None = None) -> Job:
+        job = Job(self.next_job_id, name, mode, key=key)
         self.next_job_id += 1
         self.jobs.append(job)
         item = JobItem(job)
@@ -354,16 +362,33 @@ class Comuta(App):
         jobs_view.append(item)
         self.call_after_refresh(lambda: setattr(jobs_view, "index", len(jobs_view.children) - 1))
         self.show_job(job)
+        self.refresh_button(key)
         return job
 
     def update_job(self, job: Job) -> None:
         if item := self.job_items.get(job.id):
             item.refresh_label()
+        self.refresh_button(job.key)
+
+    def refresh_button(self, key: tuple[str, str] | None) -> None:
+        for item in self.screen_stack[0].query(CommandItem):
+            if item.command.key == key:
+                item.refresh()
 
     def tick_jobs(self) -> None:
+        self.ticks += 1
         for job in self.jobs:
             if job.active:
                 self.update_job(job)
+        if self.ticks % 2 == 0 and any(i.starting() for i in self.screen_stack[0].query(CommandItem)):
+            self.refresh_starting()
+
+    def reveal_job(self, job: Job) -> None:
+        """Show a job's output and select it in the Jobs panel."""
+        self.show_job(job)
+        if item := self.job_items.get(job.id):
+            jobs_view = self.query_one("#jobs", ListView)
+            jobs_view.index = list(jobs_view.children).index(item)
 
     def add_line(self, job: Job, line: str) -> None:
         job.lines.append(line)
@@ -408,24 +433,43 @@ class Comuta(App):
         self.request_run([message.item.command])
 
     def request_run(self, commands: list[Command]) -> None:
-        risky = [c.name for c in commands if c.confirm or self.restricted]
+        # single: a button whose job still runs shows that job instead of starting another one.
+        to_run = []
+        for command in commands:
+            running = [j for j in self.jobs if j.key == command.key and j.active]
+            if command.single and running:
+                self.reveal_job(running[0])
+                self.notify(f"{command.name} is already running ({running[0].elapsed()}) - showing its output")
+            else:
+                to_run.append(command)
+        if not to_run:
+            return
+        questions = []
+        statuses = {i.command.key: i.status for i in self.screen_stack[0].query(CommandItem)}
+        already_up = [c.name for c in to_run if c.single and c.status and statuses.get(c.key) is True]
+        if already_up:
+            questions.append(f"{', '.join(already_up)}: the status check already passes, "
+                             "so it may be running outside comuta. Start anyway?")
+        risky = [c.name for c in to_run if c.confirm or self.restricted]
         if risky:
             question = f"Run {', '.join(risky)}?"
             if self.restricted:
                 question += "\n(restricted workspace - press t in the main window to trust it)"
-            self.push_screen(ConfirmScreen(question), lambda ok: ok and self.run_commands(commands))
+            questions.append(question)
+        if questions:
+            self.push_screen(ConfirmScreen("\n\n".join(questions)), lambda ok: ok and self.run_commands(to_run))
         else:
-            self.run_commands(commands)
+            self.run_commands(to_run)
 
     def run_commands(self, commands: list[Command]) -> None:
         # Start everything that does not need the terminal first ...
         for command in commands:
             if command.mode == "background":
                 for name, script, shown in self.split_parallel(command):
-                    self.run_background(name, script, shown, command.workdir())
+                    self.run_background(name, script, shown, command.workdir(), command.key)
             elif command.mode == "detach":
                 for name, script, shown in self.split_parallel(command):
-                    self.run_detached(name, script, shown, command.workdir())
+                    self.run_detached(name, script, shown, command.workdir(), command.key)
             elif command.mode == "window":
                 self.run_window(command)
         # ... then hand the terminal over, one interactive command at a time.
@@ -443,7 +487,7 @@ class Comuta(App):
     def run_in_terminal(self, command: Command) -> None:
         shell = self.config.shell
         script = command.script()
-        job = self.new_job(command.name, "terminal")
+        job = self.new_job(command.name, "terminal", command.key)
         typescript = paths.LOG_DIR / f"job-{job.id}.typescript"
         # `script` records everything while keeping a real tty for the command.
         argv = terminals.terminal_argv(shell, script, typescript)
@@ -478,8 +522,9 @@ class Comuta(App):
         self.show_job(job)
         self.job_done(job, rc)
 
-    def run_background(self, name: str, script: str, shown: str, cwd: str) -> None:
-        job = self.new_job(name, "background")
+    def run_background(self, name: str, script: str, shown: str, cwd: str,
+                       key: tuple[str, str] | None = None) -> None:
+        job = self.new_job(name, "background", key)
         self.add_line(job, f"\x1b[2m$ {shown}\x1b[0m")
         self.run_worker(self._background(job, script, cwd), group="jobs")
 
@@ -507,8 +552,9 @@ class Comuta(App):
             self.add_line(job, buffer.decode(errors="replace").rstrip("\r"))
         self.job_done(job, await proc.wait())
 
-    def run_detached(self, name: str, script: str, shown: str, cwd: str) -> None:
-        job = self.new_job(name, "detach")
+    def run_detached(self, name: str, script: str, shown: str, cwd: str,
+                     key: tuple[str, str] | None = None) -> None:
+        job = self.new_job(name, "detach", key)
         logfile = paths.LOG_DIR / "detached.log"
         try:
             with open(logfile, "ab") as out:
@@ -529,7 +575,7 @@ class Comuta(App):
         self.add_line(job, f"started, pid {proc.pid} - output goes to {logfile}")
 
     def run_window(self, command: Command) -> None:
-        job = self.new_job(command.name, "window")
+        job = self.new_job(command.name, "window", command.key)
         scratch = paths.LOG_DIR / f"window-{job.id}.command"
         try:
             argv = terminals.window_argv(

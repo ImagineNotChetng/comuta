@@ -67,6 +67,7 @@ Keys of a group: {group_keys}. Keys of a button:
 | `mode` | How it runs: {modes}. Default: `terminal`. |
 | `status` | A command run every `status_interval` seconds; exit code 0 shows a green dot, anything else a red one. |
 | `confirm` | `true`: ask before running. |
+| `single` | Default `true`: pressing the button while its job still runs shows that job instead of starting a second copy, and with `status` it asks first when the check already passes. `false` allows several copies at once. |
 | `cwd` | Folder to run in, relative to the workspace file. Default: the file's folder. |
 
 A button has exactly one of `cmd`, `steps` and `parallel`.
@@ -78,7 +79,11 @@ Modes:
   full-screen programs like `htop` or an editor. Runs in an interactive shell,
   so the user's aliases work.
 - `background`: runs inside comuta and streams its output there; no input. For
-  builds, checks, servers, `ping`.
+  builds, checks, servers, `ping`. A long-running service (a VPN, a dev server)
+  is one `background` button with a `status`: while its job runs and the check
+  has not passed yet, the dot shows "starting". Do not write separate start and
+  stop buttons, locks or "is it already running" checks: the user stops a job
+  with `k`, and `single` prevents a second copy.
 - `detach`: starts a program and lets it run after comuta exits. For GUI apps.
 - `window`: opens a new terminal window. For following logs or a second
   interactive session.

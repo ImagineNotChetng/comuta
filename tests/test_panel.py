@@ -253,7 +253,8 @@ def test_left_panel_fits_the_longest_button(workspace, registry):
             await pilot.pause(1)
             width = app.query_one("#left").size.width
             longest = len("A considerably longer button name")
-            assert longest < width <= longest + 12
+            # name + mode tag + room for a running job's time ("  ⏳ 0:00") + borders
+            assert longest + 9 < width <= longest + 21
 
     run(body())
 
@@ -327,5 +328,72 @@ def test_a_job_that_cannot_be_stopped_is_shown_as_running(workspace, registry, m
             await pilot.pause(2.6)
             assert job.state == "running" and any("could not stop" in line for line in job.lines)
             os.killpg(job.proc.pid, 9)  # clean up for real
+
+    run(body())
+
+
+def test_a_button_knows_its_job_and_starts_one_copy(workspace, registry, tmp_path):
+    flag = tmp_path / "up.flag"
+    path = workspace(
+        f"""\
+        settings: {{status_interval: 1}}
+        groups:
+          - name: G
+            buttons:
+              - {{name: Build, cmd: "sleep 30", mode: background}}
+              - {{name: Copies, cmd: "sleep 30", mode: background, single: false}}
+              - name: Service
+                cmd: "sleep 1.5; touch {flag}; sleep 30"
+                mode: background
+                status: "test -f {flag}"
+              - {{name: Elsewhere, cmd: "sleep 30", mode: background, status: "true"}}
+        """
+    )
+
+    async def body():
+        app = ui_app.Comuta(registry, path)
+        async with app.run_test(size=(140, 34)) as pilot:
+            await pilot.pause(1.5)
+            items = items_of(app)
+
+            # A second press shows the running job instead of starting another one.
+            await pilot.click(items["Build"])
+            await pilot.pause(0.3)
+            build = app.jobs[-1]
+            assert "⏳" in items["Build"].render().plain
+            await pilot.click(items["Copies"])
+            await pilot.pause(0.3)
+            assert app.shown_job.name == "Copies"
+            await pilot.click(items["Build"])
+            await pilot.pause(0.3)
+            assert len(app.jobs) == 2 and app.shown_job is build
+            # single: false starts a new copy every time.
+            await pilot.click(items["Copies"])
+            await pilot.pause(0.3)
+            assert [j.name for j in app.jobs].count("Copies") == 2
+
+            # A service: starting while its job runs and the check fails, then up.
+            assert "down" in items["Service"].render().plain
+            await pilot.click(items["Service"])
+            await pilot.pause(0.3)
+            assert "starting" in items["Service"].render().plain
+            await pilot.pause(3.5)
+            assert "● up" in items["Service"].render().plain and app.jobs[-1].ready
+            await pilot.click(items["Service"])
+            await pilot.pause(0.3)
+            assert [j.name for j in app.jobs].count("Service") == 1
+
+            # Its check passes but comuta has no job for it: ask first.
+            await pilot.click(items["Elsewhere"])
+            await pilot.pause(0.3)
+            assert isinstance(app.screen, dialogs.ConfirmScreen)
+            await pilot.press("n")
+            await pilot.pause(0.3)
+            assert "Elsewhere" not in [j.name for j in app.jobs]
+
+            for job in app.jobs:
+                app.kill_job(job)
+            await pilot.pause(0.5)
+            assert "⏳" not in items["Build"].render().plain
 
     run(body())
