@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-15
+
 ### Fixed
 - comuta started without a terminal (for example from an autostart entry without `Terminal=true`) kept running and used 100% of a CPU core. It now exits with a message that says how to start it.
 - Stopping a background job with `k` showed it as killed at once, even when its processes kept running. comuta now sends `SIGTERM`, then `SIGKILL` after 5 seconds, and shows the job as killed only when its processes are gone. If some cannot be stopped (processes started with `sudo` run as root), the job stays running and the output says how to find them.
@@ -63,7 +65,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Linux support. Experimental macOS support (BSD `script`, Terminal.app).
 - Released under the MIT License.
 
-[Unreleased]: https://github.com/musaburak/comuta/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/musaburak/comuta/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/musaburak/comuta/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/musaburak/comuta/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/musaburak/comuta/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/musaburak/comuta/releases/tag/v0.1.0
