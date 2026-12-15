@@ -17,8 +17,12 @@ While the version starts with `0.`, the workspace format may still change in a
 MINOR release. Such changes are listed under **Changed** in the changelog with
 what users must do. `1.0.0` marks a stable format.
 
-Pre-releases add a suffix, for example `0.2.0-rc.1`. They are marked as
-pre-releases on GitHub.
+Pre-releases add a [PEP 440](https://peps.python.org/pep-0440/#pre-releases)
+suffix: `a1` (alpha), `b1` (beta) or `rc1` (release candidate), for example
+`0.4.0b1`. They are marked as pre-releases on GitHub and PyPI. pip, pipx and
+uv do not install them unless asked: `pip install --pre comuta` or
+`pip install comuta==0.4.0b1`. A plain `pip install --upgrade comuta` stays
+on the latest stable release.
 
 The version is defined in one place: `__version__` in `src/comuta/__init__.py`.
 `comuta --version` and the package metadata read it from there.

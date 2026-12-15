@@ -78,7 +78,7 @@ jobs:
             --repo "$GITHUB_REPOSITORY" \
             --title "comuta ${GITHUB_REF_NAME}" \
             --notes-file release-notes.md \
-            $([[ "$GITHUB_REF_NAME" == *-* ]] && echo --prerelease)
+            $([[ "$GITHUB_REF_NAME" =~ (a|b|rc)[0-9]+$ ]] && echo --prerelease)
 
   pypi:
     name: Publish to PyPI

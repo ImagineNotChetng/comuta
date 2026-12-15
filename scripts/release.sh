@@ -3,7 +3,7 @@
 # Nothing is pushed. Pushing the tag starts the release workflow on GitHub.
 #
 #   scripts/release.sh 0.2.0          prepare v0.2.0
-#   scripts/release.sh 0.2.0-rc.1     prepare a pre-release
+#   scripts/release.sh 0.4.0b1        prepare a pre-release (a1, b1, rc1: PEP 440)
 #
 # See docs/releasing.md.
 set -euo pipefail
@@ -19,8 +19,9 @@ case "${1:-}" in
     -h|--help|"") sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 esac
 VERSION="$1"
-[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] \
-    || die "'$VERSION' is not a version like 1.2.3 or 1.2.3-rc.1"
+# PEP 440, so that the version reads the same in comuta --version, the tag and on PyPI.
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+((a|b|rc)[0-9]+)?$ ]] \
+    || die "'$VERSION' is not a version like 1.2.3, or 1.2.3a1 / 1.2.3b1 / 1.2.3rc1 for a pre-release"
 
 cd "$ROOT"
 [ -z "$(git status --porcelain)" ] || die "the working tree has uncommitted changes"
