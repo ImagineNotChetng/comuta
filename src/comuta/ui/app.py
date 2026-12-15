@@ -354,6 +354,9 @@ class Comuta(App):
 
     def new_job(self, name: str, mode: str, key: tuple[str, str] | None = None) -> Job:
         job = Job(self.next_job_id, name, mode, key=key)
+        # "starting" means: started while its status check failed. If the check already
+        # passes (a health check like "is the internet up"), the job is ready from the start.
+        job.ready = any(i.status is True for i in self.screen_stack[0].query(CommandItem) if i.command.key == key)
         self.next_job_id += 1
         self.jobs.append(job)
         item = JobItem(job)
@@ -444,20 +447,12 @@ class Comuta(App):
                 to_run.append(command)
         if not to_run:
             return
-        questions = []
-        statuses = {i.command.key: i.status for i in self.screen_stack[0].query(CommandItem)}
-        already_up = [c.name for c in to_run if c.single and c.status and statuses.get(c.key) is True]
-        if already_up:
-            questions.append(f"{', '.join(already_up)}: the status check already passes, "
-                             "so it may be running outside comuta. Start anyway?")
         risky = [c.name for c in to_run if c.confirm or self.restricted]
         if risky:
             question = f"Run {', '.join(risky)}?"
             if self.restricted:
                 question += "\n(restricted workspace - press t in the main window to trust it)"
-            questions.append(question)
-        if questions:
-            self.push_screen(ConfirmScreen("\n\n".join(questions)), lambda ok: ok and self.run_commands(to_run))
+            self.push_screen(ConfirmScreen(question), lambda ok: ok and self.run_commands(to_run))
         else:
             self.run_commands(to_run)
 

@@ -8,8 +8,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Added
 - A button knows its own job. While it runs, the button shows the job's time (`⏳ 1:23`), and pressing it again shows that job's output instead of starting a second copy. `single: false` allows several copies.
-- A button with `status` shows a yellow **starting** dot while its job runs and the check has not passed yet, and checks every 2 seconds until it does. You get a notice when it comes up, and when it goes down while its job still runs.
-- Pressing a button whose `status` already passes, while comuta has no job for it, asks before starting: it may be running outside comuta.
+- A button with `status` whose job was started while the check failed shows a yellow **starting** dot, and checks every 2 seconds until it passes. You get a notice when it comes up, and when it goes down while its job still runs.
+
+### Changed
+- Pressing a `background` button whose job still runs no longer starts a second copy (see Added). Add `single: false` to buttons that should start a new job every time.
 
 ## [0.3.1] - 2026-12-15
 

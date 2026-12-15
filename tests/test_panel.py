@@ -346,7 +346,7 @@ def test_a_button_knows_its_job_and_starts_one_copy(workspace, registry, tmp_pat
                 cmd: "sleep 1.5; touch {flag}; sleep 30"
                 mode: background
                 status: "test -f {flag}"
-              - {{name: Elsewhere, cmd: "sleep 30", mode: background, status: "true"}}
+              - {{name: Health, cmd: "sleep 30", mode: background, status: "true"}}
         """
     )
 
@@ -383,13 +383,14 @@ def test_a_button_knows_its_job_and_starts_one_copy(workspace, registry, tmp_pat
             await pilot.pause(0.3)
             assert [j.name for j in app.jobs].count("Service") == 1
 
-            # Its check passes but comuta has no job for it: ask first.
-            await pilot.click(items["Elsewhere"])
+            # A check that already passes (a health check): no "starting", no question, no notice.
+            await pilot.click(items["Health"])
             await pilot.pause(0.3)
-            assert isinstance(app.screen, dialogs.ConfirmScreen)
-            await pilot.press("n")
-            await pilot.pause(0.3)
-            assert "Elsewhere" not in [j.name for j in app.jobs]
+            assert not isinstance(app.screen, dialogs.ConfirmScreen)
+            assert app.jobs[-1].name == "Health" and app.jobs[-1].ready
+            assert "● up" in items["Health"].render().plain
+            await pilot.pause(2.5)
+            assert not any("Health" in n.message for n in app._notifications)
 
             for job in app.jobs:
                 app.kill_job(job)

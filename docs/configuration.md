@@ -106,7 +106,7 @@ runs, how far that job has come:
 
 | Dot | When |
 |---|---|
-| `● starting` (yellow) | The button's job runs, but the check has not passed since it started. Checked every 2 seconds until it passes. |
+| `● starting` (yellow) | The button's job was started while the check failed, and the check has not passed since. Checked every 2 seconds until it passes. If the check already passed when the job started (a health check, such as "is the internet up"), there is no starting. |
 | `● up` (green) | The check passes. |
 | `● down` (red) | The check fails, or takes longer than 5 seconds. If it fails after it passed while the job still runs, you get a notice. |
 | `…` / `?` | The first check has not finished yet / the workspace is restricted. |
@@ -130,15 +130,13 @@ Jobs panel to stop it.
 
 ### One copy at a time
 
-`single` is on unless a button sets `single: false`:
+`single` is on unless a button sets `single: false`. While the button's job
+still runs, pressing it again shows that job's output instead of starting a
+second build or a second VPN. With `single: false` every press starts a new
+job.
 
-- **The button's job still runs:** pressing it again shows that job's output
-  instead of starting a second build or a second VPN.
-- **Its `status` already passes, but comuta did not start it:** comuta asks
-  before starting another copy, since the thing may be running outside comuta.
-
-Without `status`, comuta knows only its own jobs: a build started in another
-terminal does not count. With `single: false` every press starts a new job.
+comuta knows only the jobs it started in this window: a build started in
+another terminal does not count.
 
 ### Examples
 
