@@ -1,7 +1,10 @@
 """The main screen: running commands, jobs, keys and mouse."""
 from __future__ import annotations
 
+import json
 import os
+import shlex
+import sys
 
 from conftest import run
 
@@ -255,16 +258,21 @@ def test_left_panel_fits_the_longest_button(workspace, registry):
     run(body())
 
 
-def test_kill_escalates_to_sigkill_and_waits_for_the_group(workspace, registry, monkeypatch, tmp_path):
+def test_kill_escalates_to_sigkill_and_waits_for_the_group(workspace, registry, monkeypatch):
     monkeypatch.setattr(ui_app, "KILL_GRACE", 0.5)
-    pidfile = tmp_path / "escaped.pid"
+    # A child that moves to its own session but keeps the job's output open (no setsid command on macOS).
+    escape = shlex.quote(sys.executable) + " -c 'import os, time; os.setsid(); time.sleep(3)' & sleep 30"
     path = workspace(
         f"""\
         groups:
           - name: G
             buttons:
-              - {{name: Stubborn, cmd: "trap '' TERM; echo ready; sleep 30", mode: background}}
-              - {{name: Escaper, cmd: "setsid sh -c 'echo $$ > {pidfile}; sleep 3'; sleep 30", mode: background}}
+              - name: Stubborn
+                cmd: "trap '' TERM; echo ready; sleep 30"
+                mode: background
+              - name: Escaper
+                cmd: {json.dumps(escape)}
+                mode: background
         """
     )
 
