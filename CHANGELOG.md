@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0b1] - 2026-12-15
+
 ### Added
 - A button knows its own job. While it runs, the button shows the job's time (`⏳ 1:23`), and pressing it again shows that job's output instead of starting a second copy. `single: false` allows several copies.
 - A button with `status` whose job was started while the check failed shows a yellow **starting** dot, and checks every 2 seconds until it passes. You get a notice when it comes up, and when it goes down while its job still runs.
@@ -72,7 +74,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Linux support. Experimental macOS support (BSD `script`, Terminal.app).
 - Released under the MIT License.
 
-[Unreleased]: https://github.com/musaburak/comuta/compare/v0.3.1...HEAD
+[Unreleased]: https://github.com/musaburak/comuta/compare/v0.4.0b1...HEAD
+[0.4.0b1]: https://github.com/musaburak/comuta/compare/v0.3.1...v0.4.0b1
 [0.3.1]: https://github.com/musaburak/comuta/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/musaburak/comuta/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/musaburak/comuta/compare/v0.1.0...v0.2.0

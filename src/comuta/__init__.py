@@ -15,7 +15,7 @@ Run modes:
   window      opens in a new terminal window.
 """
 
-__version__ = "0.3.1"
+__version__ = "0.4.0b1"
 
 from .cli import main  # noqa: E402  (after __version__, which cli imports)
 
