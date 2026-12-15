@@ -55,7 +55,7 @@ workspace.yaml: 2 errors, 1 warning - comuta will not load this file
   command, a wrong type, an unknown `mode`. Unknown keys are errors too, so a
   typo such as `confim: true` cannot silently switch a safety feature off.
 - **Warnings** do not: a `cwd` folder that does not exist yet, two buttons with
-  the same name, a group without buttons.
+  the same name in one group, a group without buttons.
 
 It takes several files and exits with status 1 if any of them has an error, so
 you can run it in CI or a git pre-commit hook:
@@ -81,7 +81,26 @@ starter workspace.
 | Key | Type | Description |
 |---|---|---|
 | `name` | string | Group title in the command panel. |
+| `cwd` | string | Folder of the group's buttons. Relative paths are relative to the workspace file's folder; `~` is expanded. |
 | `buttons` | list | The buttons of the group, in order. |
+
+A group's `cwd` saves repeating it on every button. A button's own `cwd` is
+relative to it, and an absolute one or one with `~` replaces it:
+
+```yaml
+- name: platform-main
+  cwd: gitlab/clean/platform-main      # <workspace folder>/gitlab/clean/platform-main
+  buttons:
+    - name: Compile
+      cmd: mvn -DskipTests package
+    - name: Run backend
+      cmd: ./run.sh
+      cwd: backend                       # .../platform-main/backend
+```
+
+Buttons in different groups may have the same name, for example a Compile
+button for each checkout of a repository. Their jobs then show the group:
+`Compile · platform-main`.
 
 ## Buttons
 
@@ -97,7 +116,7 @@ Every button needs a `name` and **exactly one** of `cmd`, `steps` or `parallel`.
 | `status` | string | | A command whose exit code decides the status dot: `0` shows a green **up**, anything else a red **down**. |
 | `confirm` | boolean | `false` | Ask "Run …?" before running. Use it for anything destructive. |
 | `single` | boolean | `true` | One copy at a time. See [One copy at a time](#one-copy-at-a-time). |
-| `cwd` | string | the workspace file's folder | Working directory. Relative paths are relative to the workspace file's folder. `~` is expanded. |
+| `cwd` | string | the group's `cwd`, else the workspace file's folder | Working directory. Relative paths are relative to the group's `cwd`, else to the workspace file's folder. `~` is expanded. |
 
 ### Status
 
@@ -113,6 +132,18 @@ runs, how far that job has come:
 
 A button without `status` shows its running job's time instead, for example
 `⏳ 1:23`.
+
+The status command gets the process ID of the button's running job in
+`$COMUTA_JOB_PID` (empty when it has none). With it, a status can ask "is the
+process this button started up", not "is anything up". For example, when
+several checkouts of a project use the same port:
+
+```yaml
+status: ss -tlnpH 'sport = :9050' | grep -q "pid=$COMUTA_JOB_PID,"
+```
+
+This works when the command ends with `exec`, so that the server keeps the
+job's process ID: `cd backend && exec java -jar app.jar`.
 
 A service that should run while you work, such as a VPN or a dev server, is
 one `background` button with a `status`:

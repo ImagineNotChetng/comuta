@@ -30,6 +30,7 @@ class Job:
     proc: asyncio.subprocess.Process | None = None
     key: tuple[str, str] | None = None  # the button that started it (Command.key)
     ready: bool = False  # its button's status check has passed since it started
+    show_group: bool = False  # another group has a button with the same name
 
     ICONS = {"running": "⏳", "stopping": "🛑", "ok": "✅", "failed": "❌", "launched": "🚀", "killed": "⛔"}
 
@@ -52,6 +53,8 @@ class Job:
 
     def label(self) -> Text:
         t = Text(f"{self.ICONS[self.state]} #{self.id} {self.name}")
+        if self.show_group and self.key:
+            t.append(f" · {self.key[0]}", style="dim")
         if self.state != "launched":
             t.append(f"  {self.elapsed()}", style="dim")
         if self.rc not in (None, 0):

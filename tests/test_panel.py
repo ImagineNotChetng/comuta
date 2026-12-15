@@ -398,3 +398,47 @@ def test_a_button_knows_its_job_and_starts_one_copy(workspace, registry, tmp_pat
             assert "⏳" not in items["Build"].render().plain
 
     run(body())
+
+
+def test_jobs_show_their_group_when_names_repeat_and_status_gets_the_job_pid(workspace, registry, tmp_path):
+    seen = tmp_path / "pid"
+    path = workspace(
+        f"""\
+        settings: {{status_interval: 1}}
+        groups:
+          - name: main
+            buttons:
+              - {{name: Compile, cmd: "sleep 30", mode: background}}
+              - name: Run
+                cmd: "sleep 30"
+                mode: background
+                status: 'echo "$COMUTA_JOB_PID" > {seen}; [ -n "$COMUTA_JOB_PID" ]'
+          - name: main-2
+            buttons:
+              - {{name: Compile, cmd: "sleep 30", mode: background}}
+        """
+    )
+
+    async def body():
+        app = ui_app.Comuta(registry, path)
+        async with app.run_test(size=(160, 34)) as pilot:
+            await pilot.pause(1.5)
+            assert seen.read_text().strip() == ""  # no job yet
+            buttons = list(app.query(widgets.CommandItem))
+            for item in buttons:
+                await pilot.click(item)
+                await pilot.pause(0.3)
+            labels = {j.id: str(j.label()) for j in app.jobs}
+            compile_main, run, compile_main2 = app.jobs
+            assert "Compile · main" in labels[compile_main.id] and "Compile · main-2" in labels[compile_main2.id]
+            assert "·" not in labels[run.id]
+            assert app.query_one("#log").border_title.endswith("Compile (main-2)")
+            assert len(app.jobs) == 3  # different groups: different buttons, so no single clash
+            await pilot.pause(2.5)
+            assert seen.read_text().strip() == str(run.proc.pid)
+            assert "● up" in buttons[1].render().plain
+            for job in app.jobs:
+                app.kill_job(job)
+            await pilot.pause(0.5)
+
+    run(body())

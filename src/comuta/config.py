@@ -39,7 +39,7 @@ class Command:
     confirm: bool = False
     single: bool = True  # a second press shows the running job instead of starting another one
     cwd: str | None = None
-    base_dir: Path = field(default_factory=Path.cwd)  # the workspace file's folder
+    base_dir: Path = field(default_factory=Path.cwd)  # the group's cwd, else the workspace file's folder
 
     def script(self) -> str:
         """The whole command as one shell script."""
@@ -67,7 +67,7 @@ class Command:
         return (self.group, self.name)
 
     def workdir(self) -> str:
-        """`cwd` if set (relative to the workspace folder), else the workspace folder."""
+        """`cwd` if set (relative to the group's folder), else the group's folder."""
         if not self.cwd:
             return str(self.base_dir)
         return str(self.base_dir / os.path.expanduser(self.cwd))  # an absolute cwd wins over base_dir
@@ -95,7 +95,7 @@ def workspace_name(path: Path, declared: str | None = None) -> str:
 # typo like `confim: true` cannot silently turn a safety feature off.
 TOP_KEYS = ("name", "settings", "groups")
 SETTINGS_KEYS = ("shell", "terminal", "status_interval")
-GROUP_KEYS = ("name", "buttons")
+GROUP_KEYS = ("name", "cwd", "buttons")
 BUTTON_KEYS = ("name", "cmd", "steps", "parallel", "mode", "status", "confirm", "single", "cwd")
 LEVELS = {"the top level": TOP_KEYS, "settings": SETTINGS_KEYS, "a group": GROUP_KEYS, "a button": BUTTON_KEYS}
 
@@ -230,7 +230,7 @@ def check_config(path: Path) -> tuple[Config | None, list[Problem]]:
 
     base_dir = path.resolve().parent
     commands: list[Command] = []
-    seen: dict[str, int] = {}
+    seen: dict[tuple[str, str], int] = {}
     if "groups" not in top:
         c.error(None, "no 'groups:' - a workspace lists its buttons under groups:")
     elif not isinstance(top["groups"][1], yaml.SequenceNode):
@@ -245,6 +245,11 @@ def check_config(path: Path) -> tuple[Config | None, list[Problem]]:
             if group is None:
                 continue
             gname = c.text(group, "name", gwhere) or f"Group {gi}"
+            # A group's cwd is the folder of its buttons; their own cwd is relative to it.
+            gcwd = c.text(group, "cwd", gwhere)
+            gdir = base_dir / os.path.expanduser(gcwd) if gcwd else base_dir
+            if gcwd and not gdir.is_dir():
+                c.warn(group["cwd"][1], f"{gwhere}folder '{gcwd}' does not exist (yet)")
             buttons_node = group["buttons"][1] if "buttons" in group else None
             if buttons_node is None or (isinstance(buttons_node, yaml.SequenceNode) and not buttons_node.value):
                 c.warn(buttons_node or group_node, f"{gwhere}no buttons")
@@ -253,14 +258,15 @@ def check_config(path: Path) -> tuple[Config | None, list[Problem]]:
                 c.error(buttons_node, f"{gwhere}'buttons' must be a list, each button starting with '- name:'")
                 continue
             for bi, button_node in enumerate(buttons_node.value, 1):
-                command = _check_button(c, button_node, gname, bi, base_dir)
+                command = _check_button(c, button_node, gname, bi, gdir)
                 if command is None:
                     continue
-                if command.name in seen:
-                    c.warn(button_node,
-                           f"'{command.name}': another button has the same name (line {seen[command.name]})")
+                # Equal names in different groups are fine: jobs show the group then.
+                if command.key in seen:
+                    c.warn(button_node, f"'{command.name}': another button in group '{gname}' "
+                                        f"has the same name (line {seen[command.key]})")
                 else:
-                    seen[command.name] = button_node.start_mark.line + 1
+                    seen[command.key] = button_node.start_mark.line + 1
                 commands.append(command)
 
     c.problems.sort(key=lambda p: p.line)

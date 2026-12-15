@@ -6,6 +6,13 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+- A group can have a `cwd`: the folder of its buttons. A button's own relative `cwd` is relative to it.
+- Status commands get the process ID of the button's running job in `$COMUTA_JOB_PID`, so a status can check "is the process this button started up", for example when several checkouts of a project use the same port.
+
+### Changed
+- Buttons in different groups may have the same name without a warning. Their jobs show the group (`Compile · platform-main`), and the Output title always shows it.
+
 ## [0.4.0b1] - 2026-12-15
 
 ### Added

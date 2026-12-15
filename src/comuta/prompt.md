@@ -56,7 +56,9 @@ groups:
 ```
 
 Keys of the top level: {top_keys}. Keys of `settings`: {settings_keys}.
-Keys of a group: {group_keys}. Keys of a button:
+Keys of a group: {group_keys}. A group's `cwd` is the folder of all its
+buttons: use it instead of repeating `cwd` on each button. Buttons in different
+groups may share a name (one group per checkout of a repository). Keys of a button:
 
 | Key | Meaning |
 |---|---|
@@ -65,10 +67,10 @@ Keys of a group: {group_keys}. Keys of a button:
 | `steps` | A list of commands run one after another; stops at the first failure. |
 | `parallel` | A list of commands started at the same time; in `background` and `detach` mode each one is its own job. |
 | `mode` | How it runs: {modes}. Default: `terminal`. |
-| `status` | A command run every `status_interval` seconds; exit code 0 shows a green dot, anything else a red one. |
+| `status` | A command run every `status_interval` seconds; exit code 0 shows a green dot, anything else a red one. It gets the button's running job's process ID in `$COMUTA_JOB_PID` (empty if none). |
 | `confirm` | `true`: ask before running. |
 | `single` | Default `true`: pressing the button while its job still runs shows that job instead of starting a second copy, `false` allows several copies at once. |
-| `cwd` | Folder to run in, relative to the workspace file. Default: the file's folder. |
+| `cwd` | Folder to run in, relative to the group's `cwd`, else to the workspace file. Default: the group's `cwd`, else the file's folder. |
 
 A button has exactly one of `cmd`, `steps` and `parallel`.
 

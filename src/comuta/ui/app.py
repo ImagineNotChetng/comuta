@@ -335,10 +335,13 @@ class Comuta(App):
             await asyncio.gather(*(self.check_status(i) for i in items), return_exceptions=True)
 
     async def check_status(self, item: CommandItem) -> None:
+        # The button's running job, so a status can ask "is MY process up" (empty if none).
+        pids = [str(j.proc.pid) for j in item.own_jobs() if j.proc]
+        env = {**os.environ, "COMUTA_JOB_PID": pids[0] if pids else ""}
         proc = await asyncio.create_subprocess_exec(
             self.config.shell, "-c", item.command.status,
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-            cwd=item.command.workdir(), start_new_session=True,
+            cwd=item.command.workdir(), start_new_session=True, env=env,
         )
         try:
             rc = await asyncio.wait_for(proc.wait(), 5)
@@ -354,6 +357,8 @@ class Comuta(App):
 
     def new_job(self, name: str, mode: str, key: tuple[str, str] | None = None) -> Job:
         job = Job(self.next_job_id, name, mode, key=key)
+        if key:
+            job.show_group = sum(c.name == key[1] for c in self.config.commands) > 1
         # "starting" means: started while its status check failed. If the check already
         # passes (a health check like "is the internet up"), the job is ready from the start.
         job.ready = any(i.status is True for i in self.screen_stack[0].query(CommandItem) if i.command.key == key)
@@ -403,7 +408,7 @@ class Comuta(App):
     def show_job(self, job: Job) -> None:
         self.shown_job = job
         log = self.query_one("#log", RichLog)
-        log.border_title = f"Output · #{job.id} {job.name}"
+        log.border_title = f"Output · #{job.id} {job.name}" + (f" ({job.key[0]})" if job.key else "")
         log.clear()
         for line in job.lines:
             log.write(Text.from_ansi(line))

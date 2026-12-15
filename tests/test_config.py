@@ -124,7 +124,7 @@ def test_warnings_do_not_stop_a_workspace_from_loading(workspace):
     assert config is not None and len(config.commands) == 2
     assert [(p.line, p.error) for p in problems] == [(4, False), (5, False), (6, False)]
     assert "folder 'missing-folder' does not exist" in problems[0].message
-    assert "same name (line 4)" in problems[1].message and "no buttons" in problems[2].message
+    assert "in group 'G' has the same name (line 4)" in problems[1].message and "no buttons" in problems[2].message
     assert comuta_config.load_config(path).commands[0].cwd == "missing-folder"
 
 
@@ -161,6 +161,37 @@ def test_the_app_needs_a_terminal(tmp_path):
     good = tmp_path / "ws.yaml"
     good.write_text("groups: [{name: G, buttons: [{name: A, cmd: 'true'}]}]")
     assert "needs a terminal" in _cli_in(tmp_path, str(good)).stderr
+
+
+def test_group_cwd_is_the_folder_of_its_buttons(workspace):
+    path = workspace(
+        """\
+        groups:
+          - name: main
+            cwd: repos/main
+            buttons:
+              - {name: Compile, cmd: x}
+              - {name: Run backend, cmd: x, cwd: backend}
+              - {name: Home, cmd: x, cwd: /tmp}
+          - name: main-2
+            cwd: repos/main-2
+            buttons:
+              - {name: Compile, cmd: x}
+        """
+    )
+    base = path.parent
+    for sub in ("repos/main/backend", "repos/main-2"):
+        (base / sub).mkdir(parents=True)
+    config, problems = comuta_config.check_config(path)
+    assert problems == []  # equal names in different groups are fine
+    dirs = {(c.group, c.name): c.workdir() for c in config.commands}
+    assert dirs[("main", "Compile")] == str(base / "repos/main")
+    assert dirs[("main", "Run backend")] == str(base / "repos/main/backend")
+    assert dirs[("main", "Home")] == "/tmp"
+    assert dirs[("main-2", "Compile")] == str(base / "repos/main-2")
+    (base / "repos/main-2").rmdir()
+    _, problems = comuta_config.check_config(path)
+    assert [p.line for p in problems] == [9] and "folder 'repos/main-2' does not exist" in problems[0].message
 
 
 def test_workspace_name_falls_back_to_folder_or_file_name(tmp_path):
