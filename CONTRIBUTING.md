@@ -86,7 +86,9 @@ The tests drive the real app with Textual's test pilot and run real commands, so
 they take about a minute. They use temporary folders and never touch your own
 `~/.config/comuta`. `tests/test_pty.py` starts comuta in a pseudo terminal
 and needs the `script` command. GitHub Actions runs the same tests on every push
-and pull request, on Ubuntu with Python 3.10 to 3.14 and on macOS.
+and pull request, on Ubuntu with Python 3.10 to 3.14, with the oldest Textual
+and PyYAML that comuta supports, and on macOS. It also builds the package and
+checks the install scripts, and repeats the whole run every week.
 
 ## Linting
 
@@ -122,11 +124,31 @@ uv pip install textual-dev
 
 ## Pull requests
 
-1. Fork the repository and create a branch.
-2. Keep changes focused: one feature or fix per pull request.
-3. Make sure `python -m pytest` and `ruff check .` pass.
-4. Describe what changed and how you tested it, for example the terminal and distribution you used.
-   The pull request template has a short checklist.
+`main` only changes through pull requests, and it must always pass CI.
+
+1. For a new feature, open an issue first, so the idea can be discussed before
+   you write the code. Small fixes can go straight to a pull request.
+2. Fork the repository and create a branch, for example `feature/stagger` or
+   `fix/timer-hours`.
+3. Keep changes focused: one feature or fix per pull request.
+4. Make sure `python -m pytest` and `ruff check .` pass.
+5. Describe what changed and how you tested it, for example the terminal and
+   distribution you used. The pull request template has a short checklist.
+
+GitHub runs CI on your branch merged with the current `main`. If you open a
+pull request for the first time, a maintainer starts the run. A pull request
+can be merged when:
+
+- the required checks pass: lint, the Linux tests, the lowest-versions tests,
+  the build and the install scripts (macOS is reported but not required);
+- every review conversation is resolved;
+- the branch is up to date with `main`. If it is not, use **Update branch** on
+  the pull request page, or rebase locally and push again.
+
+Pull requests are merged with **squash merge**: `main` gets one commit per pull
+request, titled with the pull request's title, and the branch is deleted. So
+keep the title short and descriptive, and do not worry about the commits on your
+branch: merge commits from **Update branch** do not reach `main`.
 
 Releases are made by the maintainer, see [docs/releasing.md](docs/releasing.md).
 

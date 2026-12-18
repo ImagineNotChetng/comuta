@@ -55,6 +55,9 @@ starting it.
   bump the version, tag or publish unless asked.
 - Commit messages: a short imperative subject ("Add group cwd"), then what
   changed and why, wrapped at 72 characters.
+- Work on a branch (`feature/...`, `fix/...`) and open a pull request; never
+  push to `main`. Pull requests are squash merged, so the pull request title
+  becomes the commit subject on `main`.
 - Documentation: short sentences, the user's point of view, an example for
   each option.
 

@@ -27,6 +27,22 @@ on the latest stable release.
 The version is defined in one place: `__version__` in `src/comuta/__init__.py`.
 `comuta --version` and the package metadata read it from there.
 
+## Repository rules
+
+GitHub rulesets protect the branch and the release tags:
+
+- **`main`:** changes come through pull requests merged with squash merge,
+  after the required checks pass on a branch that is up to date with `main`.
+  Force pushes, deleting `main` and merge commits are blocked.
+- **`v*` tags:** only repository admins can create, move or delete them, so
+  only a maintainer can start a release.
+
+Repository admins can bypass the `main` rules. Maintainers use that for the
+release commit, and for small changes that are not new features, such as
+documentation or CI fixes; new features always go through a pull request.
+Releases are also immutable: once a GitHub release is published, its tag and
+its files cannot change.
+
 ## The changelog
 
 Every pull request with a user-visible change adds a line under `## [Unreleased]`
@@ -90,12 +106,16 @@ Before pushing, undo the release commit and tag with:
 git tag -d v0.2.0 && git reset --hard HEAD~1
 ```
 
-If the workflow failed after pushing, fix the problem on `main`, delete the tag
-on GitHub and locally, and release again:
+If the workflow failed before it created the GitHub release, fix the problem on
+`main`, delete the tag on GitHub and locally, and release again:
 
 ```bash
 git push origin :refs/tags/v0.2.0 && git tag -d v0.2.0
 ```
+
+Once the GitHub release exists, its tag is locked. If only the PyPI step failed,
+rerun that job (`gh run rerun RUN_ID --failed`); it uses the files the run
+already built. Otherwise, release the next version.
 
 Never reuse a version number that reached PyPI. Publish the next PATCH version
 instead.
