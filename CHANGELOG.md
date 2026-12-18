@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.4.0b2] - 2026-12-19
+
 ### Added
 - A group can have a `cwd`: the folder of its buttons. A button's own relative `cwd` is relative to it.
 - Status commands get the process ID of the button's running job in `$COMUTA_JOB_PID`, so a status can check "is the process this button started up", for example when several checkouts of a project use the same port.
@@ -84,7 +86,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 - Linux support. Experimental macOS support (BSD `script`, Terminal.app).
 - Released under the MIT License.
 
-[Unreleased]: https://github.com/musaburak/comuta/compare/v0.4.0b1...HEAD
+[Unreleased]: https://github.com/musaburak/comuta/compare/v0.4.0b2...HEAD
+[0.4.0b2]: https://github.com/musaburak/comuta/compare/v0.4.0b1...v0.4.0b2
 [0.4.0b1]: https://github.com/musaburak/comuta/compare/v0.3.1...v0.4.0b1
 [0.3.1]: https://github.com/musaburak/comuta/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/musaburak/comuta/compare/v0.2.0...v0.3.0
