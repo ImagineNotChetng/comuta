@@ -1,15 +1,20 @@
 # Contributing
 
 Thanks for your interest in comuta! Bug reports, ideas, example workspaces
-and pull requests are all welcome.
+and pull requests are all welcome. Everyone taking part follows the
+[Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Reporting bugs
 
-Open an issue and include:
+Open an issue with the **Bug report** form. It asks for:
 
 - the output of `comuta --version` and `comuta check`;
 - your distribution, desktop and terminal emulator;
 - the workspace button that misbehaves, and what you expected to happen.
+
+Issues are public, so leave out passwords, tokens, internal hostnames and
+company or project names. Report security problems privately, as the
+[security policy](SECURITY.md) describes.
 
 ## Project layout
 
@@ -121,6 +126,7 @@ uv pip install textual-dev
 2. Keep changes focused: one feature or fix per pull request.
 3. Make sure `python -m pytest` and `ruff check .` pass.
 4. Describe what changed and how you tested it, for example the terminal and distribution you used.
+   The pull request template has a short checklist.
 
 Releases are made by the maintainer, see [docs/releasing.md](docs/releasing.md).
 

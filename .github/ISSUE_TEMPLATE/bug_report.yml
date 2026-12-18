@@ -1,0 +1,69 @@
+name: Bug report
+description: Something in comuta does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Issues are public: leave out passwords, tokens,
+        internal hostnames, user names and company or project names. A small
+        made-up workspace that shows the problem is the best example.
+
+        For a security problem, do not open an issue; see the
+        [security policy](https://github.com/musaburak/comuta/security/policy).
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open the workspace below
+        2. Press Enter on "Build"
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: workspace
+    attributes:
+      label: Workspace
+      description: The button or group that misbehaves, from your workspace file.
+      render: yaml
+  - type: textarea
+    id: check
+    attributes:
+      label: Output of `comuta check`
+      description: Run it in the folder of the workspace, or pass the file.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: comuta version
+      description: Output of `comuta --version`
+      placeholder: comuta 0.4.0b1
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: System and terminal
+      description: Distribution or macOS version, desktop, terminal emulator and shell.
+      placeholder: Ubuntu 24.04, GNOME, GNOME Terminal, bash
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installed with
+      options:
+        - pipx
+        - uv tool
+        - pip
+        - scripts/install.sh
+        - from a git checkout
+        - other

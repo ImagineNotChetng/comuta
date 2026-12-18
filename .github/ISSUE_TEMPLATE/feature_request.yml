@@ -1,0 +1,34 @@
+name: Feature request
+description: An idea for comuta, starting from the problem it solves.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        comuta tries to stay small, so a new option is added when a real
+        workflow needs it. Describing the problem first helps to find the
+        smallest change, which may also be something a workspace can already do.
+        Issues are public: use made-up names in examples.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do, and where comuta gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: today
+    attributes:
+      label: What you do today
+      description: Your current workaround, for example a script or a workspace snippet.
+      render: yaml
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: How it could work, for example a new key in the workspace file or a new key binding.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Other ways you considered.
