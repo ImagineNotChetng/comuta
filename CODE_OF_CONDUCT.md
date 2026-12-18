@@ -59,10 +59,12 @@ representative at an online or offline event.
 ## Enforcement
 
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
-reported to the community leaders responsible for enforcement. In this
-repository, use GitHub's **Report content** option in the `...` menu of the
-issue, pull request or comment, and choose to report it to the repository
-admins. The report reaches the maintainer privately.
+reported to the community leaders responsible for enforcement. Contact the
+maintainer privately, using the contact details on the
+[@musaburak](https://github.com/musaburak) GitHub profile. For serious cases,
+such as harassment or spam, you can also use GitHub's **Report content** option
+in the `...` menu of the issue, pull request or comment; that report goes to
+GitHub.
 All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the
