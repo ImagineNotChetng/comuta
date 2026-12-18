@@ -253,8 +253,8 @@ def test_left_panel_fits_the_longest_button(workspace, registry):
             await pilot.pause(1)
             width = app.query_one("#left").size.width
             longest = len("A considerably longer button name")
-            # name + mode tag + room for a running job's time ("  ⏳ 0:00") + borders
-            assert longest + 9 < width <= longest + 21
+            # name + mode tag + room for a running job's time ("  ⏳ 99d 23:59") + borders
+            assert longest + 14 < width <= longest + 26
 
     run(body())
 
@@ -442,3 +442,13 @@ def test_jobs_show_their_group_when_names_repeat_and_status_gets_the_job_pid(wor
             await pilot.pause(0.5)
 
     run(body())
+
+
+def test_elapsed_shows_hours_and_days_when_needed():
+    cases = {0: "0:00", 42: "0:42", 3599: "59:59", 3600: "1:00:00", 2 * 3600 + 23 * 60 + 34: "2:23:34",
+             86399: "23:59:59", 86400: "1d 0:00", 3 * 86400 + 4 * 3600 + 5 * 60 + 59: "3d 4:05"}
+    for secs, text in cases.items():
+        assert widgets.format_elapsed(secs) == text
+    assert len(widgets.format_elapsed(99 * 86400 + 86399)) == len(widgets.ELAPSED_WIDEST)
+    job = widgets.Job(id=1, name="Build", mode="background", started=100.0, ended=100.0 + 2 * 3600 + 23 * 60 + 34)
+    assert job.elapsed() == "2:23:34"

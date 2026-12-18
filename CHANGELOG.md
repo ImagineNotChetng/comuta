@@ -13,6 +13,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Changed
 - Buttons in different groups may have the same name without a warning. Their jobs show the group (`Compile · shop-main`), and the Output title always shows it.
 
+### Fixed
+- A job's time counted only minutes and seconds, so a job running for hours showed `143:34`. It now shows hours and days when needed: `2:23:34`, `3d 4:05`.
+
 ## [0.4.0b1] - 2026-12-15
 
 ### Added

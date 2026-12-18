@@ -26,7 +26,7 @@ from ..paths import tilde
 from ..registry import Registry
 from .dialogs import Choice, ChoiceScreen, ConfirmScreen
 from .picker import PickerScreen
-from .widgets import CommandItem, CommandList, Job, JobItem, JobList, OutputLog
+from .widgets import ELAPSED_WIDEST, CommandItem, CommandList, Job, JobItem, JobList, OutputLog
 
 KILL_GRACE = 5.0  # seconds between SIGTERM and SIGKILL when a job is stopped
 
@@ -311,7 +311,7 @@ class Comuta(App):
             if command.status:
                 line += "  ● starting"
             elif command.mode == "background":
-                line += "  ⏳ 0:00"  # the running job's time
+                line += f"  ⏳ {ELAPSED_WIDEST}"  # the running job's time
             widest = max(widest, cell_len(line), cell_len(command.group))
         # + item padding (2) + border (1) + scrollbar (2)
         self.query_one("#left").styles.width = widest + 5

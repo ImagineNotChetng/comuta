@@ -16,6 +16,21 @@ from textual.widgets import Label, ListItem, ListView, RichLog, Static
 
 from ..config import MODE_TAGS, Command
 
+# The longest time format_elapsed gives for under 100 days: the room a button keeps for its job's time.
+ELAPSED_WIDEST = "99d 23:59"
+
+
+def format_elapsed(secs: int) -> str:
+    """0:42, 2:23:34, 3d 4:05: hours and days only once they are needed, no seconds from a day on."""
+    minutes, secs = divmod(secs, 60)
+    hours, minutes = divmod(minutes, 60)
+    days, hours = divmod(hours, 24)
+    if days:
+        return f"{days}d {hours}:{minutes:02d}"
+    if hours:
+        return f"{hours}:{minutes:02d}:{secs:02d}"
+    return f"{minutes}:{secs:02d}"
+
 
 @dataclass
 class Job:
@@ -48,8 +63,7 @@ class Job:
             self.state = "ok" if rc == 0 else "failed"
 
     def elapsed(self) -> str:
-        secs = int((self.ended or time.monotonic()) - self.started)
-        return f"{secs // 60}:{secs % 60:02d}"
+        return format_elapsed(int((self.ended or time.monotonic()) - self.started))
 
     def label(self) -> Text:
         t = Text(f"{self.ICONS[self.state]} #{self.id} {self.name}")

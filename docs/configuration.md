@@ -131,7 +131,7 @@ runs, how far that job has come:
 | `…` / `?` | The first check has not finished yet / the workspace is restricted. |
 
 A button without `status` shows its running job's time instead, for example
-`⏳ 1:23`.
+`⏳ 1:23`, `⏳ 2:23:34` after a few hours or `⏳ 3d 4:05` after days.
 
 The status command gets the process ID of the button's running job in
 `$COMUTA_JOB_PID` (empty when it has none). With it, a status can ask "is the
