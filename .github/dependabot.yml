@@ -1,0 +1,14 @@
+# Opens pull requests that update the GitHub Actions used by the workflows.
+# Python dependencies have no version pins to update (pyproject.toml gives
+# only lower bounds); security alerts for them come from Dependabot alerts.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: CI

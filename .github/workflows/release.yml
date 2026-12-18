@@ -74,11 +74,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          flags=()
+          if [[ "$GITHUB_REF_NAME" =~ (a|b|rc)[0-9]+$ ]]; then flags+=(--prerelease); fi
           gh release create "$GITHUB_REF_NAME" dist/* \
             --repo "$GITHUB_REPOSITORY" \
             --title "comuta ${GITHUB_REF_NAME}" \
             --notes-file release-notes.md \
-            $([[ "$GITHUB_REF_NAME" =~ (a|b|rc)[0-9]+$ ]] && echo --prerelease)
+            "${flags[@]}"
 
   pypi:
     name: Publish to PyPI
