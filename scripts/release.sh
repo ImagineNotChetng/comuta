@@ -4,6 +4,7 @@
 #
 #   scripts/release.sh 0.2.0          prepare v0.2.0
 #   scripts/release.sh 0.4.0b1        prepare a pre-release (a1, b1, rc1: PEP 440)
+#   scripts/release.sh 0.4.0          the final release also lists the notes of 0.4.0b1, ...
 #
 # See docs/releasing.md.
 set -euo pipefail
@@ -16,7 +17,7 @@ die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
 say() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
 
 case "${1:-}" in
-    -h|--help|"") sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help|"") sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
 esac
 VERSION="$1"
 # PEP 440, so that the version reads the same in comuta --version, the tag and on PyPI.
@@ -38,19 +39,52 @@ version, url = sys.argv[1], sys.argv[2]
 # Check and prepare everything first, write files only at the end.
 log_file = "CHANGELOG.md"
 log = open(log_file).read()
-match = re.search(r"^## \[Unreleased\]\n(.*?)(?=^## \[|^\[[^\]]+\]: |\Z)", log, re.M | re.S)
-if not match or not match.group(1).strip():
+SECTION = r"^## \[{}\][^\n]*\n(.*?)(?=^## \[|^\[[^\]]+\]: |\Z)"
+PRE_RELEASE = re.compile(r"(a|b|rc)\d+$")
+ORDER = ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Security"]
+
+
+def merge(parts):
+    """Join changelog sections into one, with one list per heading (Added, Changed, ...)."""
+    intro, lists = [], {}
+    for part in parts:
+        chunks = re.split(r"^### +(.+?)[ \t]*$", part, flags=re.M)
+        if chunks[0].strip():
+            intro.append(chunks[0].strip())
+        for heading, body in zip(chunks[1::2], chunks[2::2]):
+            if body.strip():
+                lists.setdefault(heading, []).append(body.strip())
+    headings = sorted(lists, key=lambda h: ORDER.index(h) if h in ORDER else len(ORDER))
+    return "\n\n".join(intro + [f"### {h}\n" + "\n".join(lists[h]) for h in headings])
+
+
+match = re.search(SECTION.format("Unreleased"), log, re.M | re.S)
+if not match:
+    sys.exit("error: CHANGELOG.md has no [Unreleased] section")
+notes = match.group(1).strip()
+# A final release (0.4.0) also describes its pre-releases (0.4.0b1, 0.4.0b2), so that its notes
+# list everything since the last final release. The pre-release sections stay as they are.
+pre_releases = []
+if not PRE_RELEASE.search(version):
+    pre_releases = re.findall(rf"^## \[({re.escape(version)}(?:a|b|rc)\d+)\]", log, re.M)[::-1]
+if pre_releases:
+    parts = [re.search(SECTION.format(re.escape(p)), log, re.M | re.S).group(1) for p in pre_releases]
+    notes = merge(parts + [notes])
+    print(f"Including the notes of {', '.join(pre_releases)} in {version}")
+if not notes:
     sys.exit("error: CHANGELOG.md has nothing under [Unreleased]; describe the changes first")
 today = datetime.date.today().isoformat()
-notes = match.group(1).strip()
 log = log[: match.start()] + f"## [Unreleased]\n\n## [{version}] - {today}\n\n{notes}\n\n" + log[match.end():]
 
-# Link references at the bottom: [Unreleased] compares with the new tag.
+# Link references at the bottom: [Unreleased] compares with the new tag, a final release with
+# the previous final release, a pre-release with the version before it.
 log = re.sub(r"^\[[^\]]+\]: .*\n?", "", log, flags=re.M).rstrip() + "\n\n"
 versions = re.findall(r"^## \[(\d[^\]]*)\]", log, re.M)
 links = [f"[Unreleased]: {url}/compare/v{version}...HEAD"]
 for i, v in enumerate(versions):
     older = versions[i + 1 :]
+    if not PRE_RELEASE.search(v):
+        older = [o for o in older if not PRE_RELEASE.search(o)]
     links.append(f"[{v}]: {url}/compare/v{older[0]}...v{v}" if older else f"[{v}]: {url}/releases/tag/v{v}")
 log += "\n".join(links) + "\n"
 

@@ -63,6 +63,12 @@ that text becomes the release notes.
    bottom of the changelog, and creates the commit `chore(release): 0.2.0`
    and the tag `v0.2.0`. Nothing is pushed.
 
+   A final release after pre-releases (`0.4.0` after `0.4.0b1` and `0.4.0b2`)
+   collects their notes and the `[Unreleased]` entries into its own section,
+   one list per heading (`Added`, `Changed`, ...). Its notes then describe
+   everything since the last final release, and its link compares with that
+   release. The pre-release sections stay as they are.
+
    ```bash
    scripts/release.sh 0.2.0
    ```
