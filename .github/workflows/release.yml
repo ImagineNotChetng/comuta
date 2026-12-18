@@ -87,7 +87,9 @@ jobs:
     # Off until the repository variable PUBLISH_TO_PYPI is set to "true".
     # See docs/releasing.md for the one-time PyPI setup.
     if: vars.PUBLISH_TO_PYPI == 'true'
-    needs: build
+    # After the GitHub release, so a version never reaches PyPI without one;
+    # releases are immutable, so that is hard to repair afterwards.
+    needs: [build, github-release]
     runs-on: ubuntu-latest
     environment: pypi
     permissions:

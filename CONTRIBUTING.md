@@ -83,12 +83,13 @@ Without uv, use `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"` ins
 ```
 
 The tests drive the real app with Textual's test pilot and run real commands, so
-they take about a minute. They use temporary folders and never touch your own
+they take about two minutes. They use temporary folders and never touch your own
 `~/.config/comuta`. `tests/test_pty.py` starts comuta in a pseudo terminal
-and needs the `script` command. GitHub Actions runs the same tests on every push
-and pull request, on Ubuntu with Python 3.10 to 3.14, with the oldest Textual
-and PyYAML that comuta supports, and on macOS. It also builds the package and
-checks the install scripts, and repeats the whole run every week.
+and needs the `script` command. GitHub Actions runs the same tests on every pull
+request and every push to `main`: on Ubuntu with Python 3.10 to 3.14, with the
+oldest Textual and PyYAML that comuta supports, and on macOS. It also builds
+the package and checks the install scripts, and repeats the whole run every
+week.
 
 ## Linting
 
@@ -99,8 +100,8 @@ checks the install scripts, and repeats the whole run every week.
 The rules are in `pyproject.toml`: pycodestyle, pyflakes, import order, likely
 bugs (bugbear) and modern syntax for Python 3.10, with lines up to 120
 characters. `ruff check --fix .` fixes import order and most other findings.
-CI runs the same check with a pinned ruff version, so a pull request fails if
-it reports anything.
+`.[dev]` installs the exact ruff version that CI uses, so both report the same
+findings, and a pull request fails if ruff reports anything.
 
 For live CSS reloading and a debug console, run the app through Textual's dev tools:
 
@@ -121,34 +122,72 @@ uv pip install textual-dev
 - **Changelog:** add a line under `[Unreleased]` in [CHANGELOG.md](CHANGELOG.md) for every user-visible change.
 - **Documentation:** when you add or change a workspace option, update [docs/configuration.md](docs/configuration.md).
 - **Examples:** new example workspaces must use commands that exist on most distributions, or say clearly what they need. Run `comuta check` on them.
+- **Public content:** no passwords, tokens, internal hostnames, or company or project names in code, docs, examples or commit messages. Use made-up names such as `example.com`.
 
 ## Pull requests
 
 `main` only changes through pull requests, and it must always pass CI.
+(Maintainers may push release commits and small non-feature changes directly;
+see [docs/releasing.md](docs/releasing.md#repository-rules).)
 
 1. For a new feature, open an issue first, so the idea can be discussed before
    you write the code. Small fixes can go straight to a pull request.
-2. Fork the repository and create a branch, for example `feature/stagger` or
-   `fix/timer-hours`.
+2. Fork the repository and create a branch. Any name works;
+   `<type>/<issue>-<topic>` is suggested, for example `feat/7-stagger` or
+   `fix/13-timer-hours`.
 3. Keep changes focused: one feature or fix per pull request.
 4. Make sure `python -m pytest` and `ruff check .` pass.
-5. Describe what changed and how you tested it, for example the terminal and
-   distribution you used. The pull request template has a short checklist.
+5. Open the pull request. If it is not ready for review yet, open it as a
+   **draft**: CI still runs, and nobody reviews it until you mark it ready.
+   Leave **Allow edits by maintainers** on, so a maintainer can fix a small
+   thing or update your branch instead of asking you to.
+6. Describe what changed and how you tested it, for example the terminal and
+   distribution you used. For a change you can see, add a screenshot or a
+   short recording, before and after. Check the [guidelines](#guidelines)
+   above: CI cannot check the changelog, the documentation or the examples for
+   you.
 
 GitHub runs CI on your branch merged with the current `main`. If you open a
 pull request for the first time, a maintainer starts the run. A pull request
 can be merged when:
 
 - the required checks pass: lint, the Linux tests, the lowest-versions tests,
-  the build and the install scripts (macOS is reported but not required);
+  the build, the install scripts and the pull request title (macOS is reported
+  but not required);
 - every review conversation is resolved;
 - the branch is up to date with `main`. If it is not, use **Update branch** on
   the pull request page, or rebase locally and push again.
 
 Pull requests are merged with **squash merge**: `main` gets one commit per pull
-request, titled with the pull request's title, and the branch is deleted. So
-keep the title short and descriptive, and do not worry about the commits on your
-branch: merge commits from **Update branch** do not reach `main`.
+request, titled with the pull request's title, and the branch is deleted. The
+commits on your branch do not reach `main`, so their messages are up to you,
+and merge commits from **Update branch** are fine.
+
+### Pull request titles
+
+The title becomes the commit on `main`, so it follows
+[Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/), and a
+check fails the pull request until it does:
+
+```
+<type>(<scope>): <description>
+```
+
+- **type:** `feat` (a new feature), `fix` (a bug fix), `perf`, `refactor`,
+  `docs`, `test`, `ci`, `build`, `chore` or `revert`.
+- **scope** (optional): the part of comuta it changes: `config`, `ui`, `jobs`,
+  `status`, `cli`, `setup`, `check`, `prompt` or `release`.
+- **description:** imperative, starts with a lowercase letter, no full stop.
+  The whole title is at most 72 characters.
+- A change that breaks existing workspace files or options adds `!` before the
+  colon (`feat(config)!: ...`) and explains the change in the description.
+
+Examples: `fix(ui): show hours and days on the job timer`,
+`feat(jobs): start parallel commands a few seconds apart`,
+`docs: describe the release flow`.
+
+Link the issue in the description with `Fixes #123`, so it closes on merge.
+Commits on your branch may use the same format; it is suggested, not required.
 
 Releases are made by the maintainer, see [docs/releasing.md](docs/releasing.md).
 

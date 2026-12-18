@@ -1,6 +1,7 @@
-# Opens pull requests that update the GitHub Actions used by the workflows.
-# Python dependencies have no version pins to update (pyproject.toml gives
-# only lower bounds); security alerts for them come from Dependabot alerts.
+# Opens pull requests that update the GitHub Actions used by the workflows,
+# and the ruff version pinned in pyproject.toml. The other Python
+# dependencies are lower bounds on purpose (CI tests the lowest versions), so
+# they are left alone; security alerts for them come from Dependabot alerts.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -11,4 +12,13 @@ updates:
       actions:
         patterns: ["*"]
     commit-message:
-      prefix: CI
+      prefix: ci
+
+  - package-ecosystem: pip
+    directory: /
+    schedule:
+      interval: weekly
+    allow:
+      - dependency-name: ruff
+    commit-message:
+      prefix: build

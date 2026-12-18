@@ -53,11 +53,19 @@ starting it.
 - Versions follow PEP 440: `0.4.0`, pre-releases `0.4.0b1`. Releases are made
   by the maintainer with `scripts/release.sh`, see `docs/releasing.md`. Do not
   bump the version, tag or publish unless asked.
-- Commit messages: a short imperative subject ("Add group cwd"), then what
-  changed and why, wrapped at 72 characters.
-- Work on a branch (`feature/...`, `fix/...`) and open a pull request; never
-  push to `main`. Pull requests are squash merged, so the pull request title
-  becomes the commit subject on `main`.
+- Work on a branch (suggested: `<type>/<issue>-<topic>`, such as
+  `fix/13-timer-hours`) and open a pull request; never push to `main`. Only
+  the maintainer may push small non-feature changes and release commits to
+  `main` directly (see `docs/releasing.md`), and only when they ask for it.
+- Pull request titles follow Conventional Commits, and CI checks them:
+  `<type>(<scope>): <description>`, at most 72 characters, description
+  imperative and lowercase, no full stop. Types: feat, fix, perf, refactor,
+  docs, test, ci, build, chore, revert. Scopes (optional): config, ui, jobs,
+  status, cli, setup, check, prompt, release. `!` before the colon for a
+  breaking change. The title becomes the squash commit on `main`; see
+  CONTRIBUTING.md.
+- Commit messages on a branch: the same format is suggested; a body says
+  what changed and why, wrapped at 72 characters.
 - Documentation: short sentences, the user's point of view, an example for
   each option.
 
@@ -65,5 +73,5 @@ starting it.
 
 The repository, its issues and pull requests are public. Examples in code,
 docs, tests, commit messages and issues use generic names (`example.com`, "a
-VPN script", "three checkouts of one repository"), never details of a real
+VPN script", "several checkouts of one repository"), never details of a real
 company, project, host or person.

@@ -88,19 +88,19 @@ A group's `cwd` saves repeating it on every button. A button's own `cwd` is
 relative to it, and an absolute one or one with `~` replaces it:
 
 ```yaml
-- name: platform-main
-  cwd: gitlab/clean/platform-main      # <workspace folder>/gitlab/clean/platform-main
+- name: shop-main
+  cwd: checkouts/shop-main             # <workspace folder>/checkouts/shop-main
   buttons:
     - name: Compile
       cmd: mvn -DskipTests package
     - name: Run backend
       cmd: ./run.sh
-      cwd: backend                       # .../platform-main/backend
+      cwd: backend                       # .../shop-main/backend
 ```
 
 Buttons in different groups may have the same name, for example a Compile
 button for each checkout of a repository. Their jobs then show the group:
-`Compile · platform-main`.
+`Compile · shop-main`.
 
 ## Buttons
 

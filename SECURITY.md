@@ -7,7 +7,7 @@ the next pre-release or the final release.
 
 | Version | Supported |
 |---|---|
-| latest release (0.3.x) | yes |
+| latest release | yes |
 | latest pre-release | yes |
 | older versions | no, please upgrade |
 

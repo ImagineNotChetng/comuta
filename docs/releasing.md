@@ -40,6 +40,8 @@ GitHub rulesets protect the branch and the release tags:
 Repository admins can bypass the `main` rules. Maintainers use that for the
 release commit, and for small changes that are not new features, such as
 documentation or CI fixes; new features always go through a pull request.
+Commits pushed to `main` this way use the same format as pull request titles
+(see CONTRIBUTING.md), as `scripts/release.sh` does.
 Releases are also immutable: once a GitHub release is published, its tag and
 its files cannot change.
 
@@ -58,7 +60,8 @@ that text becomes the release notes.
 
 2. Prepare the release. This sets `__version__`, moves the `[Unreleased]`
    entries under the new version with today's date, updates the links at the
-   bottom of the changelog, and creates a commit and a tag. Nothing is pushed.
+   bottom of the changelog, and creates the commit `chore(release): 0.2.0`
+   and the tag `v0.2.0`. Nothing is pushed.
 
    ```bash
    scripts/release.sh 0.2.0

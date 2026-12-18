@@ -64,7 +64,7 @@ open(version_file, "w").write(app)
 PY
 
 git add "$VERSION_FILE" CHANGELOG.md
-git commit -q -m "Release v$VERSION"
+git commit -q -m "chore(release): $VERSION"
 git tag -a "v$VERSION" -m "comuta v$VERSION"
 say "Created commit and tag v$VERSION:"
 git --no-pager log -1 --stat --format='  %h %s'
