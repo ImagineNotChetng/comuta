@@ -6,6 +6,9 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+- Command-line operations such as `comuta check`, `comuta prompt` and `comuta --version` start without loading the terminal UI.
+
 ## [0.4.0b2] - 2026-12-19
 
 ### Added

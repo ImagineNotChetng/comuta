@@ -10,7 +10,6 @@ from pathlib import Path
 from .. import __version__
 from ..paths import tilde
 from ..registry import Registry, migrate_legacy_config, migrate_registry
-from ..ui.app import Comuta
 from . import check, prompt, purge, setup
 
 COMMANDS = {
@@ -53,6 +52,8 @@ def main(argv: list[str] | None = None) -> None:
         # check the app draws into nowhere and one thread spins at 100% CPU.
         sys.exit("comuta: needs a terminal. In an app menu or autostart entry set Terminal=true, "
                  "or start it inside a terminal, for example: gnome-terminal -- comuta")
+
+    from ..ui.app import Comuta  # Only the interactive path needs Textual.
 
     registry = _registry()
     Comuta(registry, workspace).run()

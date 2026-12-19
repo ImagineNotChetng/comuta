@@ -232,6 +232,19 @@ def _cli(*args: str) -> subprocess.CompletedProcess:
     )
 
 
+@pytest.mark.parametrize("command", ["--version", "check", "prompt"])
+def test_noninteractive_commands_do_not_import_textual(command):
+    probe = """\
+import sys
+from comuta import main
+try:
+    main()
+finally:
+    assert "textual" not in sys.modules
+"""
+    subprocess.run([sys.executable, "-c", probe, command], capture_output=True, check=True, timeout=60)
+
+
 def test_version_flag():
     out = _cli("--version")
     assert out.returncode == 0 and out.stdout.strip() == f"comuta {comuta.__version__}"
